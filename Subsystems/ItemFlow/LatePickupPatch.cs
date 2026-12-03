@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Wonderland.Subsystems.ItemFlow
 {
     /// <summary>
-    /// Prefix on ZDOMan.RPC_DestroyZDO (1.0.12 server decompile 76953): every "DestroyZDO" batch a client
+    /// Prefix on ZDOMan.RPC_DestroyZDO: every "DestroyZDO" batch a client
     /// sends passes through here before vanilla applies it. Only an owner can send one (ZDOMan.DestroyZDO
     /// 76929 is owner-gated), and after the vacuum's settle claim a client is not the owner unless the claim
     /// never reached it in time - so a client's destroy for a stack the vacuum moved a moment ago is the one

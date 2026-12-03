@@ -68,6 +68,7 @@ namespace Wonderland.Subsystems.Security
             BarrkBot.BarrkBotStats.OnSecurityFlag(who, playerId);
 
             WriteToFile(category, identity, detail, playerId, steamId, location);
+            SecurityAlerts.Post(category, identity, detail, playerId, location);
         }
 
         /// <summary>

@@ -5,7 +5,7 @@ using Wonderland.Core;
 namespace Wonderland.Subsystems.Storage
 {
     /// <summary>
-    /// Server-side chest row growth that a completely vanilla 1.0.7 client renders on its own.
+    /// Server-side chest row growth that a completely vanilla 1.0 client renders on its own.
     ///
     /// The mechanism is vanilla's, not ours. When a client loads a container from its ZDO,
     /// Container.Load() -> Inventory.Load() -> AddItem(prefabHash, itemData, skipValidPositionCheck: true)
@@ -97,6 +97,13 @@ namespace Wonderland.Subsystems.Storage
             }
             _buildable = set;
             return true;
+        }
+
+        /// <summary>Listed in some build table - a container a player placed (or a ship hull), whether or not rows
+        /// are enabled for it. Crafting from chests only draws on these: never a tombstone, treasure or dungeon chest.</summary>
+        public static bool IsPlayerBuilt(GameObject prefab)
+        {
+            return prefab != null && TryResolveBuildable() && _buildable!.Contains(prefab.name);
         }
 
         /// <summary>Player-buildable (listed in some build table) and not excluded by config.</summary>

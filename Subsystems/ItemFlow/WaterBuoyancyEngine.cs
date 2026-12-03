@@ -495,9 +495,11 @@ namespace Wonderland.Subsystems.ItemFlow
             // VacuumEngine keeps a claimed ground stack for its settle step. Both let a player's own pickup
             // request through (HandlePickupRequest sets the grace before it calls SetOwner).
             if (WaterBuoyancyEngine.ShouldBlockOwnerChange(__instance, uid) || VacuumEngine.ShouldBlockOwnerChange(__instance, uid)
-                || Wonderland.Core.Data.HullBorrow.ShouldBlockOwnerChange(__instance, uid))
+                || Wonderland.Core.Data.HullBorrow.ShouldBlockOwnerChange(__instance, uid)
+                || Wonderland.Subsystems.Security.TerrainGuard.ShouldBlockOwnerChange(__instance, uid))
             {
-                return false; // (third: a hull borrowed for a cargo write must not be handed back by ReleaseZDOS before the write runs)
+                return false; // (third: a hull borrowed for a cargo write must not be handed back by ReleaseZDOS before the write runs;
+                              //  fourth: a terrain compiler the guard just restored stays the server's for its hold)
             }
             return true;
         }

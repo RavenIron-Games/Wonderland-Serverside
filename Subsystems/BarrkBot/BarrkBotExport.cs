@@ -395,8 +395,8 @@ namespace Wonderland.Subsystems.BarrkBot
                 ["strict_version"] = WonderlandConfig.ModEnforcementStrictVersion?.Value == true,
                 ["active_probe"] = WonderlandConfig.ModEnforcementActiveProbe?.Value == true,
                 ["routed_rpc"] = WonderlandConfig.ModEnforcementInspectRoutedRpc?.Value == true,
-                ["placement_guard"] = WonderlandConfig.ModEnforcementPlacementGuard?.Value == true,
-                ["max_plant_batch"] = WonderlandConfig.ModEnforcementMaxPlantBatch?.Value ?? 0,
+                ["placement_guard"] = WonderlandConfig.PlacementGuardEnabled?.Value == true,
+                ["max_plant_batch"] = WonderlandConfig.PlacementGuardMaxPlantBatch?.Value ?? 0,
                 ["banned_items"] = SplitList(WonderlandConfig.BannedItemsList?.Value),
                 ["pinned_items"] = SplitList(WonderlandConfig.ProgressionItemExemptions?.Value),
             };

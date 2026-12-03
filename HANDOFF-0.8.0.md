@@ -61,7 +61,7 @@ bytes are 1.0.12.
 
 ```bash
 cd /home/rohan/WubarrkCODING/WindowsDEV/Discord-BarrkBOT
-/usr/bin/node "/home/rohan/WubarrkCODING/SERVER SIDE ONLY/Wonderland/tools/barrkbot/barrkbot-render-probe.mjs" all
+/usr/bin/node "/home/rohan/WubarrkCODING/ValheimMods/SERVER SIDE ONLY/Wonderland/tools/barrkbot/barrkbot-render-probe.mjs" all
 # or one scenario: populated | fresh | players12 — or a path to a real barrkbot_wonderland.json
 ```
 Prints what the bot renders for the overview, a per-player lookup, rankings, the staleness and clean-shutdown

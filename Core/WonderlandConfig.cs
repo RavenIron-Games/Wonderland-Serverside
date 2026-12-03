@@ -100,6 +100,17 @@ namespace Wonderland.Core
         public static ConfigEntry<string>? NightSpawnBlockedBiomes;
         public static ConfigEntry<string>? NightSpawnBlockedCreatures;
 
+        /// <summary>Default NightSpawnBlockedCreatures (see its description). Scoped entries keep high-tier hostiles out of the starter lands only.</summary>
+        public const string NightSpawnDefaultCreatures =
+            "Draugr,Draugr_Elite,Wraith,Abomination,Deathsquito,Blob,BlobElite,StoneGolem," +
+            "Seeker,SeekerBrood,SeekerBrute,SeekerQueen," +
+            "Charred_Archer,Charred_Archer_Fader,Charred_Mage,Charred_Melee,Charred_Melee_Dyrnwyn,Charred_Melee_Fader,Charred_Twitcher,Charred_Twitcher_Summoned," +
+            "Fenring,Fenring_Cultist,Fenring_Cultist_Hildir,Fenring_Cultist_Hildir_nochest," +
+            "Goblin:Meadows|BlackForest,GoblinArcher:Meadows|BlackForest,GoblinBrute:Meadows|BlackForest,GoblinShaman:Meadows|BlackForest," +
+            "GoblinBruteBros:Meadows|BlackForest,GoblinDeepNorth:Meadows|BlackForest," +
+            "Skeleton:Meadows,Hatchling:Meadows|BlackForest,Ulv:Meadows|BlackForest,Tick:Meadows|BlackForest,Gjall:Meadows|BlackForest," +
+            "Volture:Meadows|BlackForest,Morgen:Meadows|BlackForest,BlobLava:Meadows|BlackForest,FallenValkyrie:Meadows|BlackForest";
+
         // World governor - player cap
         public static ConfigEntry<int>? MaxPlayerCount;
         public static ConfigEntry<bool>? CrossplayLobbyGuardEnabled;
@@ -112,6 +123,47 @@ namespace Wonderland.Core
         public static ConfigEntry<bool>? StructureUpkeepPlayerBuiltOnly;
         public static ConfigEntry<bool>? BoatUpkeepEnabled;
         public static ConfigEntry<float>? BoatUpkeepInterval;
+
+        // Security - plant & terrain guard (section 19)
+        public static ConfigEntry<bool>? PlacementGuardEnabled;
+        public static ConfigEntry<int>? PlacementGuardMaxPlantBatch;
+        public static ConfigEntry<bool>? TerrainGuardEnabled;
+        public static ConfigEntry<bool>? TerrainGuardAdminBypass;
+        public static ConfigEntry<int>? TerrainGuardMaxVerticesPerWrite;
+        public static ConfigEntry<int>? TerrainGuardMaxVerticesPerMinute;
+        public static ConfigEntry<int>? TerrainGuardMaxOpsPerMinute;
+        public static ConfigEntry<int>? TerrainGuardMaxZonesPerMinute;
+        public static ConfigEntry<bool>? TerrainGuardRevert;
+        public static ConfigEntry<bool>? TerrainGuardKick;
+        public static ConfigEntry<string>? TerrainGuardKickMessage;
+        public static ConfigEntry<bool>? TerrainGuardLogAdminEdits;
+        public static ConfigEntry<bool>? TerrainGuardDiscordNotify;
+        public static ConfigEntry<string>? TerrainGuardDiscordTemplate;
+
+        // Security - routed RPC sender check
+        public static ConfigEntry<bool>? RoutedSenderGuardEnabled;
+
+        // Alice link (the optional client companion)
+        public static ConfigEntry<bool>? AliceLinkEnabled;
+        public static ConfigEntry<bool>? AliceLinkProduction;
+        public static ConfigEntry<bool>? AliceLinkContainers;
+        public static ConfigEntry<float>? AliceLinkStationRange;
+        public static ConfigEntry<float>? AliceLinkAreaRadius;
+        public static ConfigEntry<int>? AliceLinkAreaMaxRows;
+        public static ConfigEntry<float>? AliceLinkOpenRange;
+        public static ConfigEntry<int>? AliceLinkRequestsPerSecond;
+        public static ConfigEntry<int>? AliceLinkBurst;
+        public static ConfigEntry<bool>? AliceLinkCrafting;
+        public static ConfigEntry<bool>? AliceLinkBuildFromChests;
+        public static ConfigEntry<bool>? AliceLinkCraftCheated;
+        public static ConfigEntry<float>? AliceLinkCraftRange;
+        public static ConfigEntry<int>? AliceLinkEscrowSeconds;
+        public static ConfigEntry<int>? AliceLinkBuildEscrowSeconds;
+        public static ConfigEntry<bool>? AliceLinkVacuum;
+        public static ConfigEntry<bool>? AliceLinkVacuumRelease;
+        public static ConfigEntry<bool>? AliceLinkVacuumNudge;
+        public static ConfigEntry<bool>? AliceLinkContainerPrefs;
+        public static ConfigEntry<bool>? AliceLinkVacuumToasts;
 
         // World governor - first spawn grant
         public static ConfigEntry<bool>? StarterGrantEnabled;
@@ -153,6 +205,11 @@ namespace Wonderland.Core
         public static ConfigEntry<bool>? EquipmentGuardEnforceQuality;
         public static ConfigEntry<bool>? EquipmentGuardKick;
         public static ConfigEntry<string>? EquipmentGuardKickMessage;
+        public static ConfigEntry<float>? EquipmentGuardKickGraceSeconds;
+        public static ConfigEntry<bool>? GuardsAcceptUnverifiedBuild;
+        public static ConfigEntry<string>? SecurityWebhookUrl;
+        public static ConfigEntry<string>? SecurityWebhookMention;
+        public static ConfigEntry<float>? SecurityWebhookCooldownSeconds;
         public static ConfigEntry<bool>? ForcePlayerMapPosition;
         public static ConfigEntry<bool>? ForcePlayerMapPositionAdminBypass;
         public static ConfigEntry<bool>? EquipmentGuardAdminBypass;
@@ -167,8 +224,6 @@ namespace Wonderland.Core
         public static ConfigEntry<bool>? ModEnforcementUseIncompatibleVersion;
         public static ConfigEntry<bool>? ModEnforcementInspectRoutedRpc;
         public static ConfigEntry<bool>? ModEnforcementActiveProbe;
-        public static ConfigEntry<bool>? ModEnforcementPlacementGuard;
-        public static ConfigEntry<int>? ModEnforcementMaxPlantBatch;
 
         // Discord Notify - lifecycle & world events
         public static ConfigEntry<float>? DiscordLifecycleInterval;
@@ -188,6 +243,11 @@ namespace Wonderland.Core
         // BarrkBOT export
         public static ConfigEntry<bool>? BarrkBotExportEnabled;
         public static ConfigEntry<float>? BarrkBotWriteSeconds;
+        public static ConfigEntry<bool>? BarrkBotReportedExport;
+        public static ConfigEntry<int>? BarrkBotReportMinSeconds;
+        public static ConfigEntry<bool>? BarrkBotActivityExport;
+        public static ConfigEntry<bool>? BarrkBotBaseExport;
+        public static ConfigEntry<int>? BarrkBotStockTopItems;
 
         public static void Bind(ConfigFile config, ConfigSync configSync)
         {
@@ -264,13 +324,14 @@ namespace Wonderland.Core
 
             RaidBlockEnabled = BindSynced(config, configSync, "6 - Raids", "RaidBlockEnabled", true, "Block configured raid events from triggering in configured biomes.");
             RaidBlockedBiomes = BindSynced(config, configSync, "6 - Raids", "RaidBlockedBiomes", "Meadows,BlackForest", "Comma-separated Heightmap.Biome names to block high-tier raids in.");
-            RaidBlockedEvents = BindSynced(config, configSync, "6 - Raids", "RaidBlockedEvents", "seeker,charred,fulling,gjall", "Comma-separated case-insensitive substrings matched against the raid event name.");
+            RaidBlockedEvents = BindSynced(config, configSync, "6 - Raids", "RaidBlockedEvents", "seeker,charred,goblin,gjall,moder,wolves,skeletons", "Comma-separated case-insensitive substrings matched against the raid event name. Vanilla raid names: army_eikthyr, army_theelder, foresttrolls, army_bonemass, skeletons, blobs, wolves, army_moder (drakes), bats, army_goblin (Fulings), surtlings, army_gjall, army_seekers, army_charred, hildirboss1-3. Defaults keep every raid above Black Forest tier out of the starter lands: Seekers, Charred, Fulings (army_goblin - the old default fulling never matched anything), Gjall, drakes (army_moder), wolves and skeletons. Blocking a raid here never touches the same creatures spawning normally or tamed ones.");
 
             NightSpawnBlockEnabled = BindSynced(config, configSync, "7 - Night Spawns", "NightSpawnBlockEnabled", true, "Destroy configured hostile creature spawns the instant the server learns about them at night in configured biomes.");
             NightSpawnBlockedBiomes = BindSynced(config, configSync, "7 - Night Spawns", "NightSpawnBlockedBiomes", "Meadows,BlackForest,Mistlands,AshLands,Plains", "Which biomes night-spawn blocking applies in (comma-separated: Meadows, BlackForest, Swamp, Mountain, Plains, Mistlands, AshLands, DeepNorth, Ocean). A creature only gets blocked if it's BOTH on the creature list below AND spawns in one of these biomes - so if you add a new creature below and it still isn't being blocked, check that its biome is listed here too. Mistlands/AshLands/Plains are already included by default to cover the Seeker, Charred, and Fenring creatures below.");
-            NightSpawnBlockedCreatures = BindSynced(config, configSync, "7 - Night Spawns", "NightSpawnBlockedCreatures", "Draugr,Draugr_Elite,Wraith,Abomination,Deathsquito,Blob,BlobElite,StoneGolem,Seeker,SeekerBrood,SeekerBrute,SeekerQueen,Charred_Archer,Charred_Archer_Fader,Charred_Mage,Charred_Melee,Charred_Melee_Dyrnwyn,Charred_Melee_Fader,Charred_Twitcher,Charred_Twitcher_Summoned,Fenring,Fenring_Cultist,Fenring_Cultist_Hildir,Fenring_Cultist_Hildir_nochest", "Which creatures get destroyed if they spawn at night (comma-separated, exact in-game names - typos just mean that entry silently does nothing). Covers the Draugr/Wraith/Abomination/Blob/Stone Golem family by default, plus the full Seeker family (Mistlands), the full Charred family (AshLands), and the full Fenring family (Hildir's camps) - add or remove names freely. Remember: the biome list above also has to include wherever a creature actually spawns, or blocking it here won't do anything.");
+            NightSpawnBlockedCreatures = BindSynced(config, configSync, "7 - Night Spawns", "NightSpawnBlockedCreatures", NightSpawnDefaultCreatures, "Which creatures get stopped if they spawn at night (comma-separated, exact in-game prefab names - a typo just means that entry silently does nothing). Two forms: a bare name (Draugr) is blocked in every biome of NightSpawnBlockedBiomes above; a scoped name (Goblin:Meadows|BlackForest) is blocked only in the biomes after the colon, separated by |, whatever the shared list says - use it for a creature that must stay at home in its own biome (Fulings in the Plains) but never reach the starter lands. Defaults: the Draugr/Wraith/Abomination/Blob/Stone Golem family, the Seeker (Mistlands), Charred (AshLands) and Fenring (Hildir) families, and every higher-tier hostile kept out of the Meadows and Black Forest: the Fuling family (vanilla sends packs of 3 hunting players there at night once Yagluth is dead), Skeleton (Meadows only, after Bonemass; Skeleton_Meadows is the native one and is left alone), drakes, Ulvs, ticks, Gjall, Voltures, Morgens, lava blobs and Fallen Valkyries. Tameables (Wolf, Lox, Asksvin) are deliberately not listed: a tamed cub growing up at night counts as a new spawn and would be deleted. Stops both creatures a player's game spawns and creatures the server spawns itself (e.g. NoodlesMcDoodles ServerRunsWorld).");
 
             MaxPlayerCount = BindSyncedInt(config, configSync, "8 - Player Cap", "MaxPlayerCount", 10, "Maximum concurrent connected players. Vanilla hardcodes 10; this can raise or lower it. On a crossplay (-crossplay) server, PlayFab's own lobby registration is separately hardcoded to 10 and cannot be raised by this or any mod - Steam-direct joins can exceed 10, but PlayFab/Xbox joins past the 10th are still rejected by PlayFab itself. A startup log warning appears if this is set above 10 while crossplay is active.", 1, 256);
+            MaxPlayerCount.SettingChanged += (_, _) => Subsystems.WorldGovernor.PlayerCapGovernor.ApplySteamMaxPlayers("MaxPlayerCount changed");
             CrossplayLobbyGuardEnabled = BindLocal(config, "8 - Player Cap", "CrossplayLobbyGuardEnabled", true, "Crossplay (-crossplay) servers only. Vanilla registers the server as a PlayFab lobby and activates it (makes it findable by join code, name, IP and the server list) only after a join-code uniqueness check; when that check finds an ownerless lobby left behind by the previous run - the join code is the same every boot - vanilla throws, never activates, and nobody can join until a restart. With this on, that answer takes vanilla's own regenerate-join-code path instead and any other error in the check is retried. Does nothing on a Steam-only server. Read at use time; safe to edit while running.");
 
             StructureUpkeepEnabled = BindSynced(config, configSync, "9 - Structure Upkeep", "StructureUpkeepEnabled", true, "Periodically reset building piece health back to max, preventing decay. Boats have their own loop and rate in section 18.");
@@ -280,6 +341,44 @@ namespace Wonderland.Core
             StructureUpkeepPlayerBuiltOnly = BindSynced(config, configSync, "9 - Structure Upkeep", "StructureUpkeepPlayerBuiltOnly", true, "Only repair pieces a player placed (the piece has a creator). World-generated ruins are spawned deliberately pre-damaged; turning this off will gradually restore every abandoned village and dungeon on the map to pristine.");
             BoatUpkeepEnabled = BindSynced(config, configSync, "18 - Boat Upkeep", "BoatUpkeepEnabled", true, "Repair damaged boats (Raft, Karve, Longship, Drakkar) to full health on their own schedule, independent of structure upkeep. A boat someone is aboard or beside is repaired through that player's own game (vanilla's repair message, no hammer, no effects); a boat nobody is near is written by the server. Read at use time; safe to edit while running.");
             BoatUpkeepInterval = BindSynced(config, configSync, "18 - Boat Upkeep", "BoatUpkeepInterval", 60f, "Seconds between boat repair passes. Each pass looks around every connected player (StructureUpkeepPlayerRadius) and walks the world's hulls in the background within the frame budget. A boat under attack is repaired to full on each pass, so a short interval makes it hard to sink.", 5f, 600f);
+
+            PlacementGuardEnabled = BindSynced(config, configSync, "19 - Plant & Terrain Guard", "PlacementGuardEnabled", true, "Stop bulk planting: a client that creates more crops than PlacementGuardMaxPlantBatch within half a second (a planting mod - vanilla places one piece per 0.4 s) has that batch removed and is kicked with the section-12 kick message; adminlist admins are exempt (ModEnforcementAdminBypass). Was ModEnforcementPlacementGuard in section 12; carried across automatically.");
+            PlacementGuardMaxPlantBatch = BindSyncedInt(config, configSync, "19 - Plant & Terrain Guard", "PlacementGuardMaxPlantBatch", 4, "Most crop/plant placements allowed in any 0.5 s burst before the placement guard acts. Vanilla places one piece per 0.4 s. Was ModEnforcementMaxPlantBatch in section 12; carried across automatically.", 2, 20);
+            TerrainGuardEnabled = BindSynced(config, configSync, "19 - Plant & Terrain Guard", "TerrainGuardEnabled", true, "Judge every terrain edit a client sends (the zone's _TerrainCompiler data) against what vanilla tools can produce - each op is counted by the game itself and marks at most a 3 m disc plus a 7x7 paint square (about 78 vertices; 454 for Deep North snow) - and stop bulk edits: a modded client flattening or raising an area in one stroke, an oversized hoe, a scripted hoe. Read at use time; safe to edit while running.");
+            TerrainGuardAdminBypass = BindSynced(config, configSync, "19 - Plant & Terrain Guard", "TerrainGuardAdminBypass", true, "Accept every terrain edit from an adminlist admin, whatever client mod produced it (Infinity Hammer, World Edit Commands, an oversized hoe). Their edits are logged (TerrainGuardLogAdminEdits) and become the new known-good ground.");
+            TerrainGuardMaxVerticesPerWrite = BindSyncedInt(config, configSync, "19 - Plant & Terrain Guard", "TerrainGuardMaxVerticesPerWrite", 1500, "Absolute ceiling on heightmap vertices (1 m grid, height or paint) one incoming terrain write may change, whatever its op count says. A write normally carries one op (~78 vertices); a few seconds of lag can bundle several - 1500 is about eight seconds of hoeing flat out. Below this the write is still held to 130 vertices per op it records (470 in the Deep North), and an op radius above vanilla's (6 m; 10 m Deep North) is refused outright. On a pre-1.0 world a non-admin running the vanilla 'optterrain' console command can fold legacy ground edits into one write and trip this; run it as an admin.", 200, 20000);
+            TerrainGuardMaxVerticesPerMinute = BindSyncedInt(config, configSync, "19 - Plant & Terrain Guard", "TerrainGuardMaxVerticesPerMinute", 15000, "Most vertices one player may change across all their writes in any rolling 60 s window. A hoe's hard cap is 2.5 uses a second = about 11,700 marks a minute counting re-touched ground; sustained play is well under half that. In the Deep North, where the world itself paints terrain faster than any ceiling (hearths melt snow five times a second, every step is a snow op), only HEIGHT changes count against it - a bulk edit needs heights, and no world op there moves more than 13.", 1000, 500000);
+            TerrainGuardMaxOpsPerMinute = BindSyncedInt(config, configSync, "19 - Plant & Terrain Guard", "TerrainGuardMaxOpsPerMinute", 600, "Most terrain ops (as counted by the game) one player may record in any rolling 60 s window. Vanilla places one hoe/cultivator op per 0.4 s = 150 a minute at the hard cap, a pickaxe about one a swing, and a burning building adds one per piece that catches. Not applied in the Deep North (see TerrainGuardMaxVerticesPerMinute).", 50, 50000);
+            TerrainGuardMaxZonesPerMinute = BindSyncedInt(config, configSync, "19 - Plant & Terrain Guard", "TerrainGuardMaxZonesPerMinute", 30, "Most distinct 64 m zones one player may edit in any rolling 60 s window. Running flat out while hoeing crosses about 7 zones a minute, plus the neighbours an op at a zone edge touches - about 12 is the vanilla ceiling.", 4, 500);
+            TerrainGuardRevert = BindSynced(config, configSync, "19 - Plant & Terrain Guard", "TerrainGuardRevert", true, "Put the zone's ground back the way it was before the offending write (the server keeps the previous copy) on every player's screen, the offender's included, and take the compiler off that client so its further edits go nowhere.");
+            TerrainGuardKick = BindSynced(config, configSync, "19 - Plant & Terrain Guard", "TerrainGuardKick", true, "Disconnect the offending client. Off = flag, revert, keep them connected (each further edit is judged again).");
+            TerrainGuardKickMessage = BindSynced(config, configSync, "19 - Plant & Terrain Guard", "TerrainGuardKickMessage", "Bulk terrain editing is not allowed on this server.", "Shown to the player the terrain guard stops, as a centre banner and a chat line: 5 seconds before the kick (TerrainGuardKick on), or when their edit is undone without a kick (TerrainGuardKick off).");
+            TerrainGuardLogAdminEdits = BindSynced(config, configSync, "19 - Plant & Terrain Guard", "TerrainGuardLogAdminEdits", true, "Log an admin's edits that would have tripped the guard ('admin bypass, accepted'), so the bypass can be seen working.");
+            TerrainGuardDiscordNotify = BindLocal(config, "19 - Plant & Terrain Guard", "TerrainGuardDiscordNotify", false, "Post a line to the Discord webhook (section 14) when the guard stops an edit. Off until the wording is approved.");
+            TerrainGuardDiscordTemplate = BindLocal(config, "19 - Plant & Terrain Guard", "TerrainGuardDiscordTemplate", ":shield: **Terrain guard** - {action} **{player}** ({platform}): {what} near ({x}, {z}). Ground restored.", "Discord line for a stopped edit. Placeholders: {player} {platform} {what} (the finding, e.g. '4122 vertices rewritten with no op recorded (direct write)') {x} {z} {action} (\"kicked\" or \"flagged\").");
+
+            RoutedSenderGuardEnabled = BindSynced(config, configSync, "12 - Security", "RoutedSenderGuardEnabled", true, "Drop a routed RPC whose claimed sender is not the connection it arrived on. A vanilla client always writes its own id there; a modded one can write anyone's (or 0, which skips the mod-enforcement check), which let it get an innocent player kicked as 'non-vanilla' while it escaped, and made the pickup and auto-harvest handlers trust a forged peer. The real sender is logged to the security audit (at most once a minute per player); adminlist admins are not checked. Read at use time; safe to edit while running.");
+
+            AliceLinkEnabled = BindLocal(config, "20 - Alice Link", "AliceLinkEnabled", false, "Talk to Alice, the optional PC-only client companion mod. Off = the server never advertises itself and behaves exactly as it does with no Alice anywhere. On = a client that has Alice answers the server's hello and gets the extras below; every other client is untouched (vanilla clients ignore the hello). Alice only ever shows or switches what the server already does, so a server with this on works the same for a player without it. Local to this server (not synced to clients, which need not carry ServerSync). Read at use time; safe to edit while running - switching it off stops all Alice traffic within seconds.");
+            AliceLinkProduction = BindLocal(config, "20 - Alice Link", "AliceLinkProduction", true, "Let Alice players see why a kiln, smelter or fire is or is not being fed and switch fuel and ore supply on and off per station, or for every station around them. Needs ProductionSupplyEnabled (section 3). The emote switches keep working with or without this.");
+            AliceLinkContainers = BindLocal(config, "20 - Alice Link", "AliceLinkContainers", true, "Tell Alice the real grid size of every grown chest (so the extra rows show correctly), let an Alice player ask the server to open a chest whose owner's game cannot (the vanilla 'it just will not open' case), and recover the item cache from a key press.");
+            AliceLinkStationRange = BindLocalRange(config, "20 - Alice Link", "AliceLinkStationRange", 12f, "Metres: furthest an Alice player may stand from one station and still switch it (measured from their character on the server, not from anything the client says).", 2f, 40f);
+            AliceLinkAreaRadius = BindLocalRange(config, "20 - Alice Link", "AliceLinkAreaRadius", 32f, "Metres: largest radius an Alice player may use to list or bulk-switch stations around themselves.", 4f, 100f);
+            AliceLinkAreaMaxRows = BindLocalRange(config, "20 - Alice Link", "AliceLinkAreaMaxRows", 128, "Most stations one Alice query or bulk switch returns or changes.", 8, 400);
+            AliceLinkOpenRange = BindLocalRange(config, "20 - Alice Link", "AliceLinkOpenRange", 8f, "Metres: furthest an Alice player may be from a chest and ask the server to open it for them (measured from their character on the server).", 2f, 20f);
+            AliceLinkRequestsPerSecond = BindLocalRange(config, "20 - Alice Link", "AliceLinkRequestsPerSecond", 20, "Messages per second one player's Alice may send before the server drops the excess. A real client sends a handful.", 5, 100);
+            AliceLinkBurst = BindLocalRange(config, "20 - Alice Link", "AliceLinkBurst", 40, "Messages one player's Alice may send in a sudden burst before the per-second limit bites.", 10, 400);
+            AliceLinkCrafting = BindLocal(config, "20 - Alice Link", "AliceLinkCrafting", true, "Let an Alice player craft and upgrade with materials from the chests around their crafting station. The server takes the materials out of the chests in one step, holds them in escrow for the few seconds of the craft, and hands them back (to the same chest, else a neighbour, else the item cache) if the craft does not happen. Nothing is ever put in the player's bag.");
+            AliceLinkBuildFromChests = BindLocal(config, "20 - Alice Link", "AliceLinkBuildFromChests", true, "Let an Alice player build with materials from the chests around them. Same escrow as crafting: the missing materials of the piece in their hand are held for them while they build, and go back to the chests the moment they put the hammer away.");
+            AliceLinkCraftCheated = BindLocal(config, "20 - Alice Link", "AliceLinkCraftCheated", false, "Let crafting and building from chests use stacks the game has marked as cheated (items from admin commands, or loot from creatures hit with cheated gear - the mark spreads to any stack it merges into). Off (default): those stacks are never taken, because what comes out of a chest never passes through the bag, so the finished item would not carry the mark the game would have put on it. On: they are used like any other stack - choose it on a server where admins spawn items and the mark is not something you police.");
+            AliceLinkCraftRange = BindLocalRange(config, "20 - Alice Link", "AliceLinkCraftRange", 20f, "Metres: how far from the crafting station (or from the player, when building or crafting with no station) chests are searched for materials. Only player-built chests the player may open (privacy, guard stones) that nobody has open.", 4f, 50f);
+            AliceLinkEscrowSeconds = BindLocalRange(config, "20 - Alice Link", "AliceLinkEscrowSeconds", 30, "Seconds a crafting or upgrading reservation is held before the server hands it back. Longer than the longest craft: an upgrade takes about 8 s plus 1 s per target quality at the station, less with skill, so a quality-10 upgrade at low skill is around 18 s. The hold only matters when a client vanishes without disconnecting; a disconnect hands the reservation back at once.", 10, 120);
+            AliceLinkBuildEscrowSeconds = BindLocalRange(config, "20 - Alice Link", "AliceLinkBuildEscrowSeconds", 60, "Seconds a building reservation is held before the server hands it back. Alice reserves the next piece's materials ahead of the click so placing stays instant, renews the reservation before it ends, and cancels it when the piece is put away; this is only the backstop for a player who vanishes.", 20, 300);
+            AliceLinkVacuum = BindLocal(config, "20 - Alice Link", "AliceLinkVacuum", true, "Let Alice cooperate with the vacuum (section 4). Needs VacuumEnabled. Master switch for the four below; off = the vacuum treats every player exactly as it does without Alice. The vacuum itself, and what a player without Alice sees of it, never changes.");
+            AliceLinkVacuumRelease = BindLocal(config, "20 - Alice Link", "AliceLinkVacuumRelease", true, "When a chest wants a ground stack that an Alice player's game owns, ask that game to hand the stack to the server instead of claiming it and waiting a second for the owner to notice. The stack moves into the chest the moment the server's own copy proves the hand-over; if the player is picking it up, does not answer, or anything looks off, nothing moves and the ordinary claim-and-wait path applies. Nothing is ever moved on the client's word alone.");
+            AliceLinkVacuumNudge = BindLocal(config, "20 - Alice Link", "AliceLinkVacuumNudge", true, "Let an Alice player's game tell the server about the item drops it just created (mined, killed, dropped) so the vacuum looks at them within a fraction of a second instead of at its next pass. Only stacks that player's game owns, near that player's character, are looked at; the vacuum's own rules still decide everything.");
+            AliceLinkContainerPrefs = BindLocal(config, "20 - Alice Link", "AliceLinkContainerPrefs", true, "Let Alice players set per-chest vacuum settings on chests they may open: vacuum on or off, only a listed set of item types, a sink that takes whatever no matching chest wants, or a shorter reach. Settings live in Wonderland.ContainerPrefs.<world>.dat. With this off (or the Alice link off) every stored setting is ignored and the vacuum behaves as it always did; the file is kept, so switching it back on restores them.");
+            AliceLinkVacuumToasts = BindLocal(config, "20 - Alice Link", "AliceLinkVacuumToasts", true, "Tell Alice players standing near a chest what the vacuum just put in it (an aggregated 'Wood x40 -> Chest' line). Sent only after the chest was really written.");
 
             StarterGrantEnabled = BindSynced(config, configSync, "10 - Starter Grant", "StarterGrantEnabled", true, "Grant a one-time starter kit and boat the first time a character is seen in this world. Recorded as a world global key per character (wonderland_starter_<playerID>), saved with the world.");
             StarterKitItems = BindSynced(config, configSync, "10 - Starter Grant", "StarterKitItems", "Wood:50,Stone:10,Flint:5,AxeFlint:1,KnifeFlint:1,SpearFlint:1,PickaxeAntler:1", "Comma-separated PrefabName:Amount pairs spawned as ground items at spawn.");
@@ -317,7 +416,12 @@ namespace Wonderland.Core
             BannedItemsList = BindSynced(config, configSync, "12 - Security", "BannedItemsList", "SwordCheat,SledgeCheat,ClubCheat,ArmorIronChestCheater,HelmetCheater", "Comma-separated list of item prefab names that are strictly banned from being equipped or stored.");
             EquipmentGuardEnforceQuality = BindSynced(config, configSync, "12 - Security", "EquipmentGuardEnforceQuality", true, "Flag items whose equipped quality exceeds the item's maximum legitimate quality. Items whose recipe uses an upgrader resource (Valheim 1.0's upgrader crafting stations) are exempt, since they legitimately exceed the base max quality.");
             EquipmentGuardKick = BindSynced(config, configSync, "12 - Security", "EquipmentGuardKick", false, "If true, automatically kicks players who equip banned items or items exceeding MaxAllowedTier. If false, logs the violation only.");
-            EquipmentGuardKickMessage = BindSynced(config, configSync, "12 - Security", "EquipmentGuardKickMessage", "Security violation: Unauthorized or high-tier equipment detected", "Kick message displayed to players disconnected for equipment security violations.");
+            EquipmentGuardKickMessage = BindSynced(config, configSync, "12 - Security", "EquipmentGuardKickMessage", "Security violation: Unauthorized or high-tier equipment detected", "Message shown to a player the equipment guard is about to kick, as a centre banner. {item} is the item (shown in the player's language), {slot} where it is worn, {seconds} the time left to take it off (0 at the kick itself). Example: Take off {item} ({slot}) - it is ahead of this world. Disconnecting in {seconds} s.");
+            EquipmentGuardKickGraceSeconds = BindSynced(config, configSync, "12 - Security", "EquipmentGuardKickGraceSeconds", 20f, "With EquipmentGuardKick on: seconds of flagged gear a player may wear in total before the kick, added up over every flagged item (5 s of a helmet + 10 s of a sword + 5 s of a chest piece = 20 s). The banner repeats every scan with the time left; the clock pauses while nothing flagged is worn (a weapon moved to the back still counts as worn), carries over a reconnect, and starts fresh after a kick so a returning player has the full time to take their gear off. Counted in EquipmentGuardInterval steps. 0 = kick on the first scan.", 0f, 120f);
+            GuardsAcceptUnverifiedBuild = BindSynced(config, configSync, "12 - Security", "GuardsAcceptUnverifiedBuild", false, "Fail-safe: the terrain guard, the equipment guard and the container sweep read game data formats directly, so they run only on the Valheim builds this Wonderland build was checked against (logged at world start by [GuardVersionGate]). After a game update they pause - nothing reverted, kicked or removed by them - until Wonderland is updated. true runs them anyway on an unchecked build: only after checking the security log for false kicks.");
+            SecurityWebhookUrl = BindLocal(config, "12 - Security", "SecurityWebhookUrl", "", "PRIVATE. A Discord webhook for an admins-only channel: every security-log entry (terrain guard stops, equipment guard flags and kicks, container sweep removals, mod enforcement) is posted there too. Separate from DiscordWebhookUrl, which is usually a public world feed. Kept in this server file only: never synced to clients, never logged. Empty = security log file only.");
+            SecurityWebhookMention = BindLocal(config, "12 - Security", "SecurityWebhookMention", "", "Optional: <@&ROLE_ID> or <@USER_ID> to ping with each security alert. Empty = nobody is pinged (nothing in an alert can ping, a player named @everyone included).");
+            SecurityWebhookCooldownSeconds = BindLocalRange(config, "12 - Security", "SecurityWebhookCooldownSeconds", 60f, "After an alert about a player (or a place) in one category, further ones within this time are counted and summed up in the next alert instead of each being posted. The whole feed is also held to 10 posts a minute.", 0f, 3600f);
             EquipmentGuardAdminBypass = BindSynced(config, configSync, "12 - Security", "EquipmentGuardAdminBypass", true, "If true, authenticated server admins on adminlist.txt completely bypass all equipment, quality, and progression tier checks.");
             ProgressionItemExemptions = BindSynced(config, configSync, "12 - Security", "ProgressionItemExemptions", "Feathers,BoneFragments,Resin,Flint,Wood,Stone,LeatherScraps,DeerHide,ArrowWood,ArrowFlint,ArrowFire,Raspberry,Blueberries,Mushroom,MushroomYellow,MushroomBlue,Dandelion,Honey,Thistle", "Comma-separated prefab names that override the derived tier table. 'Prefab' = unrestricted at any tier; 'Prefab:Tier' = pinned to that tier, raising or lowering whatever was derived (e.g. Feathers, CustomItem:Swamp). Hot-reloaded. Check BepInEx/config/Wonderland.ProgressionTiers.txt to see what was derived for each item before pinning.");
             ForcePlayerMapPosition = BindSynced(config, configSync, "12 - Security", "ForcePlayerMapPosition", false, "Force all players to be publicly visible on the map and minimap for all players, overriding the client-side 'Visible to other players' checkbox.");
@@ -331,8 +435,6 @@ namespace Wonderland.Core
             ModEnforcementUseIncompatibleVersion = BindSynced(config, configSync, "12 - Security", "ModEnforcementUseIncompatibleVersion", true, "If true (default), disconnected clients receive 'Failed to connect: Incompatible version' (ErrorVersion), signaling that their modded client does not match this server. If false, sends 'Kicked' (ErrorKicked).");
             ModEnforcementInspectRoutedRpc = BindSynced(config, configSync, "12 - Security", "ModEnforcementInspectRoutedRpc", true, "Intercept in-game routed RPCs and kick clients sending non-vanilla RPC method hashes.");
             ModEnforcementActiveProbe = BindSynced(config, configSync, "12 - Security", "ModEnforcementActiveProbe", true, "Actively probe connecting clients with known mod framework handshake challenges (ServerSync, Jotunn, ValheimPlus, AzuAntiCheat) to detect modded clients.");
-            ModEnforcementPlacementGuard = BindSynced(config, configSync, "12 - Security", "ModEnforcementPlacementGuard", true, "Enforce physical placement rate limits on incoming entity creation to detect client-side auto-planting and bulk placement mods (e.g. PlantEasily).");
-            ModEnforcementMaxPlantBatch = BindSyncedInt(config, configSync, "12 - Security", "ModEnforcementMaxPlantBatch", 4, "Maximum crop/plant placements permitted within a 0.5-second burst window before triggering mod enforcement kick. Vanilla cooldown is 0.4s per piece.", 2, 20);
 
             DiscordLifecycleInterval = BindLocal(config, "14 - Discord Notify", "DiscordLifecycleInterval", 3f, "Seconds between the sweep that detects player deaths.");
             DiscordNotifyDeaths = BindLocal(config, "14 - Discord Notify", "DiscordNotifyDeaths", true, "Post in Discord whenever a connected player dies.");
@@ -350,6 +452,11 @@ namespace Wonderland.Core
 
             BarrkBotExportEnabled = BindLocal(config, "17 - BarrkBOT Export", "BarrkBotExportEnabled", true, "Write BepInEx/config/Wonderland/barrkbot_wonderland.json for BarrkBOT (the community Discord bot that answers questions from files mods write on this box): who is online, per-player sessions / connected time / deaths, world progress (bosses), the world rates in force, and lifetime automation counters - all measured by the server itself. Harmless with no BarrkBOT installed; it is just a small JSON file. Off removes the file and pauses tracking (what was recorded stays in Wonderland.BarrkBot.<world>.dat). Local to this server, never synced to clients.");
             BarrkBotWriteSeconds = BindLocal(config, "17 - BarrkBOT Export", "BarrkBotWriteSeconds", 60f, "Seconds between rewrites of the export file (minimum 10). BarrkBOT sweeps every minute and calls a file stale after 60 minutes, so 60 is plenty.");
+            BarrkBotReportedExport = BindLocal(config, "17 - BarrkBOT Export", "BarrkBotReportedExport", false, "Let Alice players who chose to share tell the server their own crafts, pieces built, trees felled, boss last hits and best skill, and write them - labelled as reported by the players themselves, never mixed into the server-measured file - to BepInEx/config/Wonderland/barrkbot_wonderland_reported.json for BarrkBOT. Off by default: it needs AliceLinkEnabled (section 20), a player must say yes in Alice first (nothing is sent before), and the numbers are the player's own word, kept apart in their own file. Switching it off deletes the file and Alice stops asking; what players reported is kept in the registry. A report that is implausibly large for the time since the last one is dropped whole, audited, and costs nobody anything.");
+            BarrkBotReportMinSeconds = BindLocalRange(config, "17 - BarrkBOT Export", "BarrkBotReportMinSeconds", 60, "Seconds Alice players wait between two reports of their own statistics (a report sooner than 80% of this is answered 'too often'). Only used while BarrkBotReportedExport is on.", 30, 600);
+            BarrkBotActivityExport = BindLocal(config, "17 - BarrkBOT Export", "BarrkBotActivityExport", false, "Write BepInEx/config/Wonderland/barrkbot_wonderland_activity.json: per player, measured by the server for everyone (console included) with nothing installed on their side - ground covered, time at the wheel of a ship, biomes visited and where they spend the most time, boss defeats they stood near, the materials the server took from chests for their crafts, and which client they connect with. Never a live position, never kills (a server cannot count those). Off by default: it is a new file BarrkBOT will pick up and read out; switch it on when you want it answered. Counters start when it is switched on; switching it off deletes the file and stops tracking.");
+            BarrkBotBaseExport = BindLocal(config, "17 - BarrkBOT Export", "BarrkBotBaseExport", false, "Write BepInEx/config/Wonderland/barrkbot_wonderland_base.json: what the world's player-built chests hold right now (a snapshot from the last completed pass, never live), how the automatic smelter/kiln/fire feeding is doing, the last 24 hours of the vacuum, auto-harvest and station feeding, and Alice's counters. Measured by the server, once every ten minutes, in small slices that never take a noticeable bite of a frame. Off by default (a new file BarrkBOT will pick up and read out); switching it off deletes the file.");
+            BarrkBotStockTopItems = BindLocalRange(config, "17 - BarrkBOT Export", "BarrkBotStockTopItems", 40, "How many item types the chest stock in barrkbot_wonderland_base.json lists, most plentiful first (0 leaves the stock block out entirely). Keep it modest: BarrkBOT's local provider reads at most 6,000 characters of a file.", 0, 100);
 
             MigrateLegacyConfig(config);
             MigrateDiscordTemplates(config);
@@ -473,6 +580,10 @@ namespace Wonderland.Core
             // 0.1.0 -> 0.2.0: the Vitality section went away (its max-HP floor was verified impossible
             // server-side); its check interval moved next to the vitals guard it actually timed.
             removedAny |= TryMigrate(config, "11 - Vitality", "VitalityCheckInterval", VitalsGuardInterval);
+            // 0.10.11 -> 0.11.0: the placement guard moved out of section 12 into its own section beside the
+            // terrain guard, and lost the ModEnforcement prefix.
+            removedAny |= TryMigrate(config, "12 - Security", "ModEnforcementPlacementGuard", PlacementGuardEnabled);
+            removedAny |= TryMigrate(config, "12 - Security", "ModEnforcementMaxPlantBatch", PlacementGuardMaxPlantBatch);
 
             // Everything else pre-rebuild (combat/movement tuning, HUD, portals, craft-from-chests,
             // farming) has no destination - those features were cut, not renamed, per the plan doc.
@@ -568,7 +679,7 @@ namespace Wonderland.Core
                     return true;
                 }
                 target.Value = value;
-                WonderlandDebug.LogAlways($"[Config] carried your old '{oldKey}' setting ({value}) across to '{target.Definition.Key}' after the server-only rebuild renamed it.");
+                WonderlandDebug.LogAlways($"[Config] carried your old '{oldKey}' setting ({value}) across to '{target.Definition.Key}' (the setting was renamed or moved to another section).");
             }
             catch (System.Exception ex)
             {
@@ -611,6 +722,11 @@ namespace Wonderland.Core
             var entry = cfg.Bind(section, key, def, new ConfigDescription(desc));
             sync.AddConfigEntry(entry);
             return entry;
+        }
+
+        private static ConfigEntry<T> BindLocalRange<T>(ConfigFile cfg, string section, string key, T def, string desc, T min, T max) where T : System.IComparable
+        {
+            return cfg.Bind(section, key, def, new ConfigDescription(desc, new AcceptableValueRange<T>(min, max)));
         }
 
         private static ConfigEntry<T> BindLocal<T>(ConfigFile cfg, string section, string key, T def, string desc)

@@ -70,26 +70,44 @@ namespace Wonderland.Subsystems.DiscordNotify
             }
         }
 
-        private static async Task SendInternal(string content, CancellationToken token)
+        /// <summary>Fire-and-forget to another webhook (the private security channel): content and allowed_mentions only
+        /// (no username/avatar override - the webhook's own name and picture), so nothing but <paramref name="mention"/> can ping.</summary>
+        public static void SendTo(string url, string content, string? mention)
+        {
+            if (string.IsNullOrWhiteSpace(url) || string.IsNullOrEmpty(content))
+            {
+                return;
+            }
+            if (content.Length > ContentLimit)
+            {
+                content = content.Substring(0, ContentLimit - 1) + "…";
+            }
+            string json = "{\"content\":\"" + JsonEscape(content) + "\",\"allowed_mentions\":" + BuildAllowedMentions(mention) + "}";
+            _ = PostInternal(url.Trim(), json, "[SecurityAlerts]", CancellationToken.None);
+        }
+
+        private static Task SendInternal(string content, CancellationToken token) =>
+            PostInternal(WonderlandConfig.DiscordWebhookUrl.Value, BuildPayload(content), "[DiscordNotify]", token);
+
+        private static async Task PostInternal(string url, string json, string tag, CancellationToken token)
         {
             try
             {
-                string json = BuildPayload(content);
                 using (var body = new StringContent(json, Encoding.UTF8, "application/json"))
-                using (HttpResponseMessage response = await Client.PostAsync(WonderlandConfig.DiscordWebhookUrl.Value, body, token).ConfigureAwait(false))
+                using (HttpResponseMessage response = await Client.PostAsync(url, body, token).ConfigureAwait(false))
                 {
                     if (!response.IsSuccessStatusCode)
                     {
                         string detail = "";
                         try { detail = await response.Content.ReadAsStringAsync().ConfigureAwait(false); } catch { }
                         if (detail.Length > 300) detail = detail.Substring(0, 300) + "...";
-                        WonderlandDebug.LogWarning($"[DiscordNotify] webhook post returned {(int)response.StatusCode} {response.StatusCode}{(detail.Length > 0 ? ": " + detail : ".")}");
+                        WonderlandDebug.LogWarning($"{tag} webhook post returned {(int)response.StatusCode} {response.StatusCode}{(detail.Length > 0 ? ": " + detail : ".")}");
                     }
                 }
             }
             catch (Exception ex)
             {
-                WonderlandDebug.LogWarning($"[DiscordNotify] webhook post failed: {ex.Message}");
+                WonderlandDebug.LogWarning($"{tag} webhook post failed: {ex.Message}");
             }
         }
 

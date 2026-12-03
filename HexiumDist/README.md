@@ -1,288 +1,424 @@
-<div align="center">
-
+<!-- README schema v2 -->
 # 🌐 Wonderland
 
-![Valheim Mod](https://img.shields.io/badge/Valheim-Serverside_Automation-orange.svg)
-[![Multiplayer Compatible](https://img.shields.io/badge/Multiplayer-Server--Synced-blue.svg)]()
-[![Framework](https://img.shields.io/badge/Requires-BepInEx-red.svg)]()
-[![Crossplay](https://img.shields.io/badge/Crossplay-PlayFab%2FXbox_Ready-purple.svg)]()
-[![Valheim 1.0](https://img.shields.io/badge/Valheim-1.0.15_Server-green.svg)]()
+![WONDERLAND](https://img.shields.io/badge/WONDERLAND-THE_SERVER_DOES_THE_WORK-c9a227?style=for-the-badge&labelColor=1b1b1b)
+![VERSION](https://img.shields.io/badge/VERSION-1.12.10-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
+![SERVER SIDE](https://img.shields.io/badge/SERVER--SIDE_ONLY-PLAYERS_STAY_VANILLA-1f4e79?style=for-the-badge&labelColor=1b1b1b)
 
-*No client install, ever. The server does the work. Built and live-tested on Valheim 1.0.*
+> *"The world levels up when the boss falls, and the head is hung on the stones. That is our ledger."*
 
-</div>
+### Install it once, on the server. Nobody who connects installs a thing.
 
-Wonderland is a strictly server-side automation and world-governance mod: every feature below runs
-entirely on the dedicated server, operating on the world's raw ZDO data instead of live game
-objects — which is what makes it work on a real headless server at all, with nobody connecting
-needing to install a thing. Steam, Xbox, PlayFab, and full crossplay parties all get the identical
-experience.
+Chests that fill themselves and grow twice as deep, fires and smelters that feed themselves, loot that floats, a starter kit and a boat for every new Viking, and buildings that never rot — on Steam, Xbox, PlayFab and full crossplay parties alike, every player on a completely vanilla game.
+
+And it governs: a progression ledger tied to the world's own boss kills, a vanilla-only door, guards on terrain, equipment and chests, and a Discord channel that knows what the server is doing. It works on the world's raw saved data rather than live game objects, which is what lets all of it run on a real headless server.
 
 ---
 
-<a id="progression-ledger"></a>
-## 👑 Automatic World Progression Ledger & Anti-Twink Security
+![NEW IN 1.12.0](https://img.shields.io/badge/NEW_IN_1.12.0-THE_ALICE_LINK-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
 
-> [!IMPORTANT]
-> **"The world levels up when the boss falls, and the head is hung on the stones. That is our ledger."**  
-> Wonderland dynamically ties server gear progression ceilings, equipment surveillance, and anti-cheat kicking directly to Valheim's persistent boss defeat registry (`defeated_<boss>`). No more players connecting with endgame gear (twinking) to bypass your server's survival milestones.  
-> 🛡️ **Admin Freedom**: Authenticated admins on `adminlist.txt` are **100% exempt** from all checks (`EquipmentGuardAdminBypass = true`) — an admin can wield, wear, spawn, or store whatever they want, whenever they want!
+**The server end of Alice — a small, optional companion mod for PC players. Wonderland behaves exactly the same with or without it.**
 
-### How Progression Works
-1. **The World Level-Up Record**: In Valheim, when a boss falls and its trophy is hung at the sacrificial stones, the dedicated server permanently registers an authoritative world global key (`defeated_gdking`, `defeated_bonemass`, etc.). Wonderland reads these keys in real time to establish the active allowed tier.
-2. **Baseline: Starting at Black Forest (Skipping Eikthyr)**: Because Wonderland's Starter Grant equips arriving Vikings with Bronze tools and a Karve on day one, the baseline world tier begins at `BlackForest`. Eikthyr is bypassed for tier gating.
-3. **Defeating The Elder Unlocks the Iron Age**: Until The Elder falls, Iron armor, banded shields, and swamp weapons are prohibited — Vikings equipping Iron are kicked or flagged. Defeating The Elder immediately unlocks the Swamp tier.
-4. **Real-Time Live Unlock & Zero False Positives**: The instant a boss dies anywhere in the world, the server steps up the world tier, proclaims the milestone across the server and Discord, and flushes all player violation caches so players crafting new gear are never falsely warned or kicked.
-5. **Dual Enforcers**:
-   - **`EquipmentGuard`**: Continuously monitors equipped visual weapons, shields, armor, capes, and magic staves & robes on player character ZDOs, plus impossible upgrade levels (gear upgraded past its base cap at Valheim 1.0's upgrader stations is recognized and exempt). Wielding prohibited gear logs to `wonderland_security.log`, and optionally auto-kicks the violator (`EquipmentGuardKick = true`).
-   - **`ItemSanityGuard`**: Sweeps player-built chests to detect and optionally purge smuggled endgame gear or developer cheat items stashed ahead of progression.
-6. **Admin Immunity**: Authenticated server administrators on `adminlist.txt` completely bypass all equipment, quality, and progression tier checks (`EquipmentGuardAdminBypass = true`). Admins can do whatever with whatever!
-7. **Raw Drops Are Free, Processed & Crafted Is Gated**: Wonderland does not guess tiers from item names. At world start it reads the game's own recipes, smelter and cooking conversions, and crafting station build costs, and an item's tier is simply the highest boss-gated ingredient or station anywhere in its crafting chain: The Elder unlocks the crypts and therefore iron, Bonemass leads you to silver, Moder's tear builds the artisan table and everything downstream of it (black metal, linen, barley flour), the Mistlands stations gate Mistlands gear, and flametal gates the Ashlands. Anything that drops straight into your bag with no recipe behind it is unrestricted: the scrap, pelts, needles, barley, and mushrooms you carried home from a biome you dared to visit are never confiscated. The derived table is written every boot to `BepInEx/config/Wonderland.ProgressionTiers.txt` (one line per item with the tier and the reason), and any item can be pinned to a different tier, or freed entirely, with `ProgressionItemExemptions` (`Prefab:Tier` or just `Prefab`) live with zero server restarts.
+| With Alice, a player can | |
+|---|---|
+| **Craft, upgrade and build from the chests around them** | the server takes the materials — all of them or none — and holds them until the craft happens or is cancelled |
+| **See what the automation is doing** | why that smelter is not being fed, how big a grown chest really is |
+| **Switch fuel and ore separately** | per station, or every station around them at once, with a key press |
+| **Open a chest vanilla cannot** | after the same checks a chest makes: range, privacy, the guard stone |
+| **Tell the vacuum what each chest wants** | off, only a short list, a catch-all sink, or a shorter reach |
+| **Bring the item cache home** | with a key press instead of an emote |
 
-### Progression Unlock Matrix
-
-| World State / Boss Defeated | Global Key | Unlocked Max Tier | Allowed Gear & Materials | Gated / Blocked Ahead of Progression |
-| :--- | :--- | :--- | :--- | :--- |
-| **Baseline** (Day 1 / Pre-Elder) | *(None)* | `BlackForest` | Every raw drop from any biome, Bronze weapons/armor/tools, Troll hide, Root armor, Chitin, everything from the cauldron | Iron, Silver, Black metal, Linen, Eitr, Flametal and all gear made from them |
-| **The Elder** slain | `defeated_gdking` | `Swamp` | Iron armor & weapons, Banded shield, Huntsman bow, Iron pickaxe, Iron nails | Silver, Black metal, Eitr, Flametal |
-| **Bonemass** slain | `defeated_bonemass` | `Mountain` | Silver weapons, Wolf armor, Drake helm, Frostner, Fang spear, Lox cape (silver-trimmed) | Black metal, Eitr, Flametal |
-| **Moder** slain | `defeated_dragon` | `Plains` | Black metal weapons & shields, Padded armor, Porcupine, Linen, Bread and every windmill/oven food | Black forge & galdr table gear, Eitr, Flametal |
-| **Yagluth** slain | `defeated_goblinking` | `Mistlands` | Carapace gear, all Eitr magic staves & robes, Krom, Mistwalker, Feather cape, refined Eitr | Flametal, Ashlands gear |
-| **The Queen** slain | `defeated_queen` | `Ashlands` | Flametal weapons & armor, Ashlands armor sets, Ashlands staves | Bloodgold gear, Frost Foundry casts, Timberwood, Nornathread |
-| **Fader** (Ashlands boss) slain | `defeated_fader` | `DeepNorth` | Bloodgold weapons, armor, shields and staves, everything cast at the Frost Foundry - fully unrestricted end-game tier | None |
-
-Raw drops - scrap, ore you cannot yet smelt, pelts, needles, barley, flax, mushrooms, sap, black marble, yggdrasil wood, trophies - are never gated, whatever biome they came from. The exact placement of every item, with the reason, is in `BepInEx/config/Wonderland.ProgressionTiers.txt` after each boot.
+🔌 **Off by default** — `AliceLinkEnabled` · 🧲 **A vacuum that asks first** — a stack moves the moment the player's game says it is not reaching for it · 🤖 **Three more BarrkBOT files**, each off by default · 🛡️ **A forged-sender check** — a message claiming to come from another player is dropped.
 
 ---
+
+![BEFORE YOU INSTALL](https://img.shields.io/badge/BEFORE_YOU_INSTALL-READ_THIS-b8860b?style=for-the-badge&labelColor=1b1b1b)
+
+| | If… | Then… |
+|---|---|---|
+| 🖥️ | you run a **dedicated server** | install it there, and only there. Players need nothing. |
+| 🛑 | your players run **client mods** | by default Wonderland keeps the server vanilla-only: modded clients are kicked, and so are bulk-planting and terrain-editing tools. Admins on `adminlist.txt` are exempt. `ModEnforcementEnabled` turns the door check off. |
+| 👑 | players bring **gear from another world** | gear ahead of this world's boss kills is logged to the security log; kicking for it is optional (`EquipmentGuardKick`), after a warning that names the item and gives the player time to take it off. Admins are exempt. |
+| 🌐 | you run **crossplay** | a player cap above 10 helps Steam-direct joins only — PlayFab itself still stops at 10. |
+| 🌸 | you switch on **Alice crafting** | the server cannot see inside a player's game, so it takes the paired client's word that a craft happened. `AliceLinkCrafting` and `AliceLinkBuildFromChests` flip live. |
+| ↪ | stations were switched off **by emote on an older build** | switch them off again — the old file cannot be matched to anything. |
+
+---
+
+![I](https://img.shields.io/badge/I-THE_PROGRESSION_LEDGER-c9a227?style=for-the-badge&labelColor=1b1b1b)
+
+**The world levels up when a boss falls. Gear from further along is caught.**
+
+| World state | Tier | Unlocks |
+|---|---|---|
+| **Day one** | `BlackForest` | every raw drop from any biome, bronze gear, troll hide, root armour, chitin, everything from the cauldron |
+| **The Elder** slain | `Swamp` | iron armour and weapons, banded shield, huntsman bow, iron pickaxe, iron nails |
+| **Bonemass** slain | `Mountain` | silver weapons, wolf armour, drake helm, Frostner, fang spear, lox cape |
+| **Moder** slain | `Plains` | black metal weapons and shields, padded armour, Porcupine, linen, bread and every windmill and oven food |
+| **Yagluth** slain | `Mistlands` | carapace gear, every eitr staff and robe, Krom, Mistwalker, feather cape, refined eitr |
+| **The Queen** slain | `Ashlands` | flametal weapons and armour, the Ashlands sets and staves |
+| **Fader** slain | `DeepNorth` | everything — bloodgold gear and every Frost Foundry cast |
 
 <details>
-<summary>📜 <b>Contents</b></summary>
+<summary>📖 <b>Read the saga</b> — how the ledger reads the world, and how it catches gear</summary>
 
-- [👑 Automatic Progression Ledger & Anti-Twink Security](#progression-ledger)
-- [🌱 Features](#features)
-  - [🧲 Vacuum & Auto-Harvest](#vacuum-auto-harvest)
-  - [🌊 All Items Float](#all-items-float)
-  - [⚖️ Carry Capacity](#carry-capacity)
-  - [🏃 Stamina Regen Rate](#stamina-regen-rate)
-  - [🧪 Status Effect Roster](#status-effect-roster)
-  - [🔥 Production Supply](#production-supply)
-  - [🗂️ Background Sort](#background-sort)
-  - [📐 Container Rows](#container-rows)
-  - [📦 Item Cache & Overflow Guard](#item-cache-overflow-guard)
-  - [🎮 Player Controls](#player-controls)
-  - [⚔️ Raids & Night Spawns](#raids-night-spawns)
-  - [👥 Player Cap](#player-cap)
-  - [🏚️ Structure Upkeep](#structure-upkeep)
-  - [🎁 Starter Grant](#starter-grant)
-  - [🛡️ Security & Anti-Cheat](#security-anti-cheat)
-  - [📣 Discord Notify](#discord-notify)
-  - [💓 Heartbeat](#heartbeat)
-  - [🤖 BarrkBOT Export](#barrkbot-export)
-  - [🧬 Valheim 1.0 Native](#valheim-10-native)
-- [⚙️ Configuration](#configuration)
-  - [Server-Synced (Admin Controlled)](#server-synced-admin-controlled)
-  - [Local to Your Game](#local-to-your-game)
-- [📦 Dependencies](#dependencies)
-- [📥 Installation](#installation)
+**The record is the game's own.** When a boss falls and its trophy is hung at the sacrificial stones, the server registers a permanent world key (`defeated_gdking`, `defeated_bonemass` and so on). Wonderland reads those keys live. The baseline is the Black Forest tier; Eikthyr is not part of the gating.
+
+**Live unlock, no false alarms.** The instant a boss dies anywhere in the world, the tier steps up, the milestone is proclaimed on the server and on Discord, and every player's warnings are cleared, so someone crafting their new gear is never flagged for it.
+
+**No guessing from names.** At world start Wonderland reads the game's own recipes, smelter and cooking conversions and station build costs. An item's tier is the highest boss-gated ingredient or station anywhere in its crafting chain: The Elder opens the crypts and so iron, Bonemass leads to silver, Moder's tear builds the artisan table and everything after it, the Mistlands stations gate Mistlands gear, flametal gates the Ashlands.
+
+**Raw drops are free.** Scrap, ore you cannot smelt yet, pelts, needles, barley, flax, mushrooms, sap, black marble, yggdrasil wood and trophies are never gated, whatever biome they came from. The derived table is written every boot to `BepInEx/config/Wonderland.ProgressionTiers.txt`, one line per item with its tier and the reason. Pin any item to a different tier, or free it, with `ProgressionItemExemptions` (`Prefab:Tier` or just `Prefab`) — live, no restart.
+
+**Two enforcers.** **Equipment surveillance** watches what each player wears — weapons, shields, armour, capes, staves and robes — for cheat items, impossible upgrade levels (gear legitimately climbed past its cap at the game's upgrader stations is recognised) and gear above the world's tier; it logs to the security log once per equip, and can kick (`EquipmentGuardKick`) after a countdown banner that names the item; the time adds up over every flagged item worn (`EquipmentGuardKickGraceSeconds`). The **container sweep** checks player-built chests for smuggled gear and cheat items, and can remove them (`ItemIntegritySweepCorrect`). A player's own bag never reaches the server, so there is nothing there to check.
+
+**After a game update the guards wait for Wonderland.** The terrain guard, equipment surveillance and the container sweep run only on the Valheim builds this version was checked against; on a newer game they pause (a warning says so at world start) until Wonderland is updated, so a changed game format can never turn into false kicks or removed items. `GuardsAcceptUnverifiedBuild` overrides it.
+
+**Admins can watch it happen.** Point `SecurityWebhookUrl` at a private admins-only Discord channel and every security-log entry is posted there as it happens, kept apart from the public world feed and held to a sane rate.
+
+**Admins are 100% exempt** (`EquipmentGuardAdminBypass`) — an admin on `adminlist.txt` can wield, wear, spawn or store whatever they want.
 
 </details>
 
 ---
 
-<a id="features"></a>
-## 🌱 Features
+![II](https://img.shields.io/badge/II-ITEMS_FIND_THEIR_WAY_HOME-1f4e79?style=for-the-badge&labelColor=1b1b1b)
 
-<a id="vacuum-auto-harvest"></a>
-### 🧲 Vacuum & Auto-Harvest
-Containers and carts quietly pull in matching ground items within a configurable radius — **match-required**, so a chest only tops up an item type it already holds and never has a new one sprout inside it. Mining spoils, harvest drops, anything on the ground near a linked container just walks itself home — within a couple of seconds of landing near you. What you are reaching for stays yours: a chest claims a stack for a moment before it takes it and steps aside the instant a player asks for it, so a pickup and a vacuum never both win. When unclaimed items settle, a subtle physics wakeup vector is applied so vanilla client physics immediately wakes the item's Rigidbody, ensuring it drops naturally under gravity rather than floating in mid-air. Swimming fish, a feast on the table and an egg warming by the fire are never touched. This includes **ship cargo** — a docked or beached Karve or VikingShip vacuums nearby matching items exactly like a chest does. A visual liquid splash and splash sound (vanilla's own fermenter effect `vfx_fermenter_add` and `sfx_fermenter_add`) play at the container on a successful pull via vanilla's native routed `SpawnObject` RPC, so it is clearly visible and audible to nearby players with nothing installed client-side; turn it off with `VacuumEffectEnabled` or customize the prefabs via `VacuumEffectPrefab` / `VacuumSoundPrefab`. Paired with this: **pick one and the rest follow** — press E on a single berry bush, mushroom or carrot and every ripe one of the same type within the radius is harvested with it, each drop landing exactly where its plant grew so a matching chest in range pulls the lot straight in — one keypress can put a whole carrot patch in the chest beside it. Ores, tar and dungeon loot are never swept. Exclusion lists (containers and items) keep this out of anything you want left alone.
+**Nothing on the ground stays on the ground, and nothing is ever lost.**
 
-<a id="all-items-float"></a>
-### 🌊 All Items Float
-All dropped items — ores, raw metals, scrap, tools, weapons, armor, trophies, and serpent scales — float on water instead of sinking to the ocean floor. Genuinely 100% server-side: vanilla clients see them bobbing and resting on the water surface, readily collected while swimming or sailing past, with zero client mods installed. Vanilla only attaches buoyancy components to wood, fish, and tombstones, while clients simulate physics on objects they own; Wonderland enhances server item prefabs, maintains surface elevation and server ownership on waterborne items, and immediately grants ownership when a player presses E or walks into auto-pickup range so pickup is instant. Items resting on coastal banks or river shores are verified against dry ground elevation so land items are never falsely lifted into the air. Configurable toggle (`AllItemsFloatEnabled`, default on), sweep interval, and surface elevation offset in `2 - Vacuum & Auto-Harvest`.
+| | |
+|---|---|
+| 🧲 **The vacuum** | chests, carts and moored ships pull in matching items from the ground within a couple of seconds — a chest only tops up what it already holds |
+| 🥕 **Pick one, the rest follow** | press E on one berry bush, mushroom or carrot and every ripe one of that type nearby is harvested, straight into the chest beside it |
+| 🌊 **Everything floats** | ores, metals, scrap, tools, weapons, armour, trophies and serpent scales bob on the surface instead of sinking |
+| 🗂️ **Background sort** | partial stacks of the same item merge across a base's chests |
+| 📦 **Never lost** | anything a chest cannot hold goes to a chest next door, or to a server-side cache, and flows back when there is room |
 
-<a id="carry-capacity"></a>
-### ⚖️ Carry Capacity
-Scale player max carry weight completely server-side via Valheim 1.0's native World Modifier system (`Game.m_carryWeightRate`). Stock vanilla clients receive the rate via the vanilla `GlobalKeys` network channel, display the increased limit directly in their inventory GUI (e.g. `0 / 600`), and enforce encumbrance and auto-pickup against that higher ceiling with no client mods. Configurable via `CarryWeightMultiplier` in `15 - World Modifiers & Capacity` (default `2.0` = 600 lbs base / 900 with Megingjord; `1.0` is vanilla). Live config changes broadcast to all connected players immediately without a server restart.
+<details>
+<summary>📖 <b>Read the saga</b> — what the vacuum leaves alone, and how the cache works</summary>
 
-<a id="stamina-regen-rate"></a>
-### 🏃 Stamina Regen Rate
-The same native World Modifier mechanism as Carry Capacity above, targeting Valheim's own `Game.m_staminaRegenRate` instead. `StaminaRegenRateMultiplier` (default `3.0`) scales passive stamina regeneration for every connected player — completely server-side, arbitrary multiplier, zero client mods, live-updating the moment the config changes. Configurable in `15 - World Modifiers & Capacity`. Note: this stacks *multiplicatively*, not additively, with any Status Effect Roster entry below that also boosts stamina regen — see that setting's own in-file description for the exact math before combining both.
+**What you reach for stays yours.** A chest claims a stack for a moment before taking it and steps aside the instant a player asks for it, so a pickup and a vacuum never both win. Swimming fish, a feast on the table and an egg warming by the fire are never touched; neither are ore, tar or dungeon loot by the harvest. Exclusion lists keep it out of any container or item you choose. A splash and a sound — the game's own fermenter effect — play at the chest on a pull, visible to everyone; `VacuumEffectEnabled` switches it off.
 
-<a id="status-effect-roster"></a>
-### 🧪 Status Effect Roster
-Keeps a curated set of **existing vanilla status effects** — potions, trinket effects, guardian powers — permanently active on every connected player, entirely server-side. This isn't a custom buff system: Wonderland can't invent a new status effect (nothing that isn't already compiled into every vanilla client can ever be granted this way), but it *can* remotely trigger any status effect a stock client already has, using the same vanilla networking channel the game itself uses for potions and guardian powers. Distinct effects genuinely stack — the server-triggered grant bypasses vanilla's usual "one potion effect per category" rule — so several roster entries combine into one compound buff.
+**Floating is genuinely server-side.** Vanilla players see items bob on the water and pick them up while swimming or sailing past. Items on a bank or shore are checked against the ground, so nothing on land is lifted into the air.
 
-Each roster slot is its own on/off switch in `16 - Status Effect Roster`:
+**The sort is gentle.** It only merges partial stacks; a whole stack is never touched, and nothing moves while someone is looking at it.
 
-| Slot | Effect | Default |
-| :--- | :--- | :--- |
-| `GP_Moder` | +10% run speed, +300 carry weight, Frost Resistant, lets a boat sail against the wind | On, while steering only (see note below) |
-| `Potion_hasty` | +15% run speed | On |
-| `TrinketIronStamina` | +15% run speed | On |
-| `Potion_swimmer` | -50% swim stamina cost only (run/jump untouched) | On |
-| `TrinketChitinSwim` | -80% swim stamina cost only, +50% swim speed | On |
-| `Warm` | Stamina + eitr regen ×2, naturally permanent | Off |
-| `Potion_stamina_lingering` | Stamina regen +25% | Off |
-| `Potion_tasty` | Stamina regen ×2, short-lived | Off |
-| `Rested` | Health/stamina/eitr regen boost + faster skill gain, permanently | Off |
-| `GP_Eikthyr` | -60% run/jump/swim stamina cost, all at once | Off |
-| `GP_Bonemass` | Free blocking + resistance to physical damage | Off |
-| `GP_TheElder` | +health regen, +damage chopping/mining | Off |
-| `GP_Yagluth` | +damage all types, farming skill boost, lightning resistant | Off |
-| `GP_Queen` | Free sneaking, eitr regen ×2, poison resistant | Off |
+**The cache.** Wonderland never boosts stack sizes — a vanilla game clamps every stack to its own maximum the moment it loads a chest, so a boost would only put the excess at risk. Anything a chest could not hold goes to a sibling chest nearby, or to `Wonderland.Cache.<WorldName>.dat` if they are all full, and drains back as soon as there is space. Lost something to it? Stand where you want it and use the `/comehere` emote.
 
-All three run-speed slots on by default stack to **+40% run speed while actively steering a ship** (+30% on land, since `GP_Moder`'s +10% only applies at the helm). This matches what that guardian power is really for in vanilla — sailing against the wind — rather than being an always-on speed buff. Detection is read directly off the ship's own steering-user field (`ZDOVars.s_user`, the same one the game itself sets the instant you take the wheel and clears the instant you let go) — confirmed live tracking correctly across two different ships. `BuffRoster_GP_Moder_RequireBoat` (on by default) is what scopes it to steering specifically — standing on deck without hands on the wheel does not count — turn that setting off if you'd rather have it always-on everywhere instead. Because there's no vanilla channel to force an effect off early, disabling a slot means "stop renewing it" — it fades out on its own natural duration rather than being instantly revoked.
-
-<a id="production-supply"></a>
-### 🔥 Production Supply
-Fireplaces, hearths, torches, smelters and kilns keep themselves fed from the chests around them — **fuel and ore tracked separately**, so a smelter never idles on a full coal bin. It works whether or not anyone is online, never drains a chest below your **reserve floor**, only ever loads a charcoal kiln with the wood you allow, and any station can be switched off with an emote (see Player Controls). 0.8.0 fixes the one thing that used to go wrong: Wonderland no longer takes a station away from the player using it, so hand-feeding a smelter that is also being auto-fed just works — no more *"the smelter ate my silver"* — and the stations you leave behind through a portal keep working while you're away.
-
-<a id="background-sort"></a>
-### 🗂️ Background Sort
-A slow, low-frequency pass quietly merges partial stacks of the same item across a base's containers. Consolidation only — a stack that's already whole is never touched, and nothing gets relocated while you're actively looking at it.
-
-<a id="container-rows"></a>
-### 📐 Container Rows
-Every player-built container gets more rows — doubled by default, so a wood chest goes from 2 rows to 4 and a reinforced chest from 4 to 8 — on completely vanilla clients, with nothing installed on their side. This includes **ship cargo holds**: Karve, VikingShip and VikingShip_Ashlands grow exactly like a chest (Raft has no cargo hold in vanilla, so there's nothing there to grow). The multiplier is configurable, and total rows are capped at 32. The mechanism is vanilla's own: a 1.0 client accepts item rows beyond a chest's prefab grid when it loads the chest from the server, resizes the grid to fit them, and the chest panel scrolls. All the server does is keep one stack parked in the last row so the client keeps drawing it — a pure position move that can never add, remove or resize a stack — and since vanilla already places materials bottom-first, that anchor mostly takes care of itself. Ship cargo holds retain their expanded capacity safely without mid-voyage sailing desyncs or water impact damage: row anchoring, vacuum pulls, and background sorts are automatically paused while a ship is steered or underway, and resume seamlessly when moored. The scanner only ever visits containers that can actually grow, so a newly-filled chest gets picked up quickly and consistently rather than waiting behind every world-spawned loot chest and dungeon prop on the map. The vacuum, production supply and sort all see and use the grown rows. Width and stack sizes are **not** part of this: a vanilla client refuses extra columns and clamps every stack to its own maximum on load, so those stay vanilla (see below). Tombstones, treasure and dungeon chests, cargo crates and every other world-spawned container keep their vanilla size; add any player-built prefab you want left alone to the exclusion list.
-
-**Ships and carts included.** A hull's cargo lives on the ship's own network object, and whoever is nearest a floating hull is the one simulating it — so rather than write over that player's game, Wonderland borrows the hull the way a second player opens someone else's chest (vanilla's own request, which the player's game refuses while the cargo is open), parks the extra rows, and hands it straight back. The hull pauses for a tenth of a second; the rows are there the next time the cargo is opened. A ship under sail is left alone until it stops; never more than one request a minute per ship.
-
-<a id="item-cache-overflow-guard"></a>
-### 📦 Item Cache & Overflow Guard
-Wonderland does **not** boost stack sizes: a vanilla client — the only kind that ever connects to a server-only mod — clamps every stack to its own vanilla maximum the moment it loads a chest, so a server-side boost is invisible in play and only puts the excess at risk. (Extra *rows* are different — see Container Rows above.) The guard is the safety net that keeps anything a client would clamp or refuse from ever being lost:
-- **Never-Lost Overflow Guard**: Any items a chest cannot actually hold — a column past vanilla width, a row past the chest's grown height, a stack above vanilla max — are safely routed into nearby sibling chests, or into the persistent server-side `ItemCache` (`Wonderland.Cache.<WorldName>.dat`) if all nearby chests are full.
-- **Automatic Drain**: As soon as new chests are placed or space opens up, cached items automatically flow right back into storage.
-
-> Lost something to the cache? Stand where you want it back and use the `/comehere` emote (see Player Controls) — Wonderland drops the cached stacks at your feet.
-
-<a id="player-controls"></a>
-### 🎮 Player Controls
-Players can operate parts of Wonderland from a completely vanilla client, on any platform, with **emotes** — from the emote wheel or typed in chat as the vanilla command. A stock client never sends a custom slash command to a server (it runs locally and prints "not a recognized command"), and plain chat is only delivered to *other* players, so someone alone on the server produces no chat traffic at all. Emotes are different: every one is written into the player's character data, which always reaches the server. Wonderland answers with a normal on-screen message.
-
-| Do this | Standing near | Effect |
-| :--- | :--- | :--- |
-| `/nonono` | a kiln, smelter or fire | Auto-supply **off** for that station: Wonderland stops loading it, whatever is inside burns out, feeding it by hand still works. Survives restarts. |
-| `/thumbsup` | the same station | Auto-supply back **on**. |
-| `/comehere` | anywhere | Drops your cached items (see Item Cache) at your feet — the ones within 30 m, or all of them if none are nearby. |
-
-The nearest station within `ControlRange` (5 m by default) is the target. Every emote and the range are configurable in section `13 - Player Controls`.
-
-<a id="raids-night-spawns"></a>
-### ⚔️ Raids & Night Spawns
-Block configured high-tier raid events from ever triggering in configured biomes (defaults: Meadows, BlackForest) — genuinely server-authoritative, not a guess. A companion system destroys hostile night-spawn creatures matching a configured biome/tier list the instant the server registers them, so a Meadows base stays a Meadows base no matter how long it's been standing. Both a creature's name **and** its biome must be on their respective lists for a spawn to be blocked. Defaults cover Meadows/BlackForest (Draugr, Draugr Elite, Wraith, Abomination, Deathsquito, Blob, Blob Elite, Stone Golem), the full Mistlands Seeker family (Seeker, Seeker Brood, Seeker Brute, Seeker Queen), the full Ashlands Charred family (Charred Archer, Charred Archer Fader, Charred Mage, Charred Melee, Charred Melee Dyrnwyn, Charred Melee Fader, Charred Twitcher, Charred Twitcher Summoned), and the full Fenring family from Hildir's camps (Fenring, Fenring Cultist, and the Hildir variants) in their own biomes — every prefab name confirmed against a live game data dump, not guessed.
-
-<a id="player-cap"></a>
-### 👥 Player Cap
-Raises or lowers vanilla's hardcoded 10-player connection limit. Connection admission is a server decision through and through, so this is one of the few levers here with zero ambiguity about where authority lives.
-
-> ⚠️ **Crossplay note:** `-crossplay` routes every connection through PlayFab, whose own lobby registration is separately hardcoded to 10 players. Raising the cap past 10 helps Steam-direct joins only — PlayFab/Xbox joins past the 10th are still rejected by PlayFab itself, independent of this or any mod. A startup warning fires automatically if this applies to your server.
-
-**Crossplay lobby guard.** A crossplay server only becomes joinable once PlayFab confirms its join code is unique, and vanilla's check has a blind spot: the join code is the same after every restart, the previous run's lobby is usually still on PlayFab's books, and the moment PlayFab forgets who owned it the check crashes on a null owner and the server sits registered-but-invisible — no join code, no server list, no IP join — until the next restart. Wonderland catches that reply and takes vanilla's own regenerate-the-join-code path instead, so the server comes up findable every time. Nothing else in the registration flow is touched; `CrossplayLobbyGuardEnabled` turns it off, and it is inert on a Steam-only server.
-
-<a id="structure-upkeep"></a>
-### 🏚️ Structure Upkeep
-A standing correction pass resets player-built pieces back to full health, rather than trying to intercept the (client-owned) decay tick directly — a patch that could never reliably fire on a real dedicated server. Two passes: a fast one around every connected player (decay can only happen inside a client's active area, so that is the only ground that can have lost health since the last tick) and a slow background sweep of the whole map as a backstop. Starter boats granted by the server (`s_creator == 0L`) are also protected: when moored or docked, starter vessels receive periodic upkeep so wave chop and weather damage don't permanently wear them down. Each repair routes vanilla's native `RPC_Repair` directly to the owning client alongside `RPC_HealthChanged`: this authoritatively commits full health into the client's in-memory ZDO, ensuring the heal permanently holds upon taking subsequent hits instead of reverting to previous damaged health. World-generated ruins are left alone by default.
-
-**Boats repair on their own schedule — at sea too.** Ships are out of the structure pass and on a loop of their own (`18 - Boat Upkeep`): every `BoatUpkeepInterval` a damaged Raft, Karve, Longship or Drakkar is put back to full health wherever it is — moored, under sail, or under a serpent — with no rudder or speed condition. A boat someone is aboard or beside is repaired through that player's own game (vanilla's repair message, no hammer, no effects); a boat nobody is near is written by the server. Set the interval short for boats that are hard to sink, long for boats that merely do not rot, or switch it off to keep vanilla wear on hulls while structures stay pristine.
-
-<a id="starter-grant"></a>
-### 🎁 Starter Grant
-New characters get a one-time starter kit and a labeled boat, automatically, the first time they're seen in the world — configurable kit contents, hull type, boat placement search radius, and an automatic vanilla map pin discovery. The boat is sited in open water with proper clearance, oriented seaward, rather than placed on dry land. The record is a world global key per character (`wonderland_starter_<playerID>`), saved inside the world file itself, so it only ever happens once per world — across reconnects, restarts, and backup restores alike.
-
-<a id="security-anti-cheat"></a>
-### 🛡️ Security & Anti-Cheat
-
-Wonderland enforces an authoritative, multi-layered server-side security suite designed to protect honest survival progression while remaining split honestly between what a dedicated server can enforce versus client-side blind spots:
-
-- **Enforceable: Vanilla Client Mod Enforcement** — protects pure vanilla servers by ensuring connecting clients are genuine, unmodded vanilla Valheim installs. Employs dual-vector enforcement: (1) **Active Probing** queries connecting clients with known framework challenges (ServerSync, Jotunn, ValheimPlus, AzuAntiCheat); vanilla clients silently ignore them while modded clients respond into the honeypot and are kicked. (2) **Placement Cadence Guard** monitors incoming entity creation to detect automated client-side planting and bulk placement mods (e.g. `PlantEasily`); bursts exceeding the vanilla physical placement cooldown (0.4s) immediately purge the cheated batch and kick the client. Disconnected clients receive *"Failed to connect: Incompatible version"* or the notice: *"Vanilla enforcement enabled, connect fairly with vanilla only client"*. Authenticated server admins on `adminlist.txt` are completely exempted from mod checks based purely on the server's authoritative adminlist check.
-- **Enforceable: Server-Side Forced Map Visibility (`ForcePlayerMapPosition`)** — forces all connected players to always be publicly visible on the map and minimap for all players, completely server-side. Vanilla clients display all player pins with character names at all times, overriding the client-side "Visible to other players" checkbox. Authenticated admins can be exempted (`ForcePlayerMapPositionAdminBypass`) for stealth spectating.
-- **Enforceable: Container Integrity & Progression Sweep (`ItemSanityGuard`)** — a periodic **item-integrity sweep** checks every tracked container against real item definitions, vanilla stack ceilings, cheat item blacklists, and server progression tier ceilings (`MaxAllowedTier`, defaulting to `"Auto"` to dynamically follow world boss kills), flagging (or optionally removing with `ItemIntegritySweepCorrect`) prohibited items. Containers placed by authenticated server admins are completely exempt. Containers only: a player's own bag is never networked to the server, so there is nothing there to check.
-- **Enforceable / Detect-only: Equipment & Magic Surveillance (`EquipmentGuard`)** — scans visual equipment hashes (`VisEquipment`) on player character ZDOs in real time. Flags developer cheat items (`SwordCheat`, `SledgeCheat`, `ClubCheat`, `ArmorIronChestCheater`, `HelmetCheater`), impossible quality levels (`quality > m_shared.m_maxQuality`, exempting gear whose recipe runs through Valheim 1.0's upgrader stations, which legitimately climb past the base cap), and gear exceeding the server's progression tier ceiling, magic staves and robes included. Supports optional auto-kick (`EquipmentGuardKick`). Authenticated server admins on `adminlist.txt` are **100% exempt** (`EquipmentGuardAdminBypass = true`) — admins can wield, wear, spawn, or test whatever they want, whenever they want without interference. Anti-spam tracking ensures equipped gear logs once upon equip and resets automatically when a world boss falls.
-- **Enforceable: Automatic World Progression Ledger (`MaxAllowedTier = "Auto"`)** — dynamically ties server gear progression ceilings and anti-cheat kicking directly to Valheim's persistent world boss defeat registry (`defeated_<boss>`). See the [front-and-center Progression Ledger](#progression-ledger) above for the full unlock matrix from Black Forest through Ashlands/Deep North.
-- **Detect-only: Movement & Vitals** — max HP above a configured ceiling, implausible current stamina, implausible movement speed, and a persistent gap between reported position and expected terrain height (likely flight/noclip) are all logged as signals for an admin to review, never auto-corrected. Authenticated server admins are completely exempt.
-- **Dedicated Security Audit Log (`SecurityLogEnabled`, `SecurityLogFileName`)** — writes all security events to a dedicated `BepInEx/logs/wonderland_security.log` stamped with UTC timestamps, player name, Steam64 / account ID, stable PlayerID, world coordinates, and infraction details, completely isolated from general BepInEx noise.
-- **Structural blind spots, named honestly** — max stamina, skill levels, save-file edits, and ESP-style rendering cheats never reach the server at all, on any Valheim build; no amount of server-side logic changes that. (Note: carry capacity was previously in this list, but was unlocked in 0.6.0 via Valheim 1.0's native World Modifier system). Combat hits are in the same bucket: a damage RPC goes to the victim's own client and the server only relays it, which is why there is no damage-plausibility check here.
-
-<a id="discord-notify"></a>
-### 📣 Discord Notify
-Your community's Discord knows what the server is doing: online and offline, who joined and left, who died, the first time an **account the world has never seen** joins, the first fall of each of the five classic bosses — and, if you want it, a heartbeat with uptime and who's on. Every roster says what each player is on — `Alice (PC), Bob (Xbox), Cara (Switch 2)` — and so does the join, leave and welcome headline, because in a crossplay world that's half the story; `{platform}` is there for any other template that wants it. Each message is clean Discord markdown — a bold headline with a small grey line beneath it, the live roster where it fits — and every one of them is a template you can rewrite. Optional extras, all off by default: your own avatar, a role to ping on boss kills and newcomers, a heartbeat rhythm of its own. Nothing is ever pinged by accident — not even by a player who names their character `@everyone`. Paste one webhook URL and you're done; it lives on your server and is never synced to clients.
-
-<a id="heartbeat"></a>
-### 💓 Heartbeat
-A single summary line — world name, uptime, and who's currently online and on what — logged periodically (every 15 minutes by default) so an admin tailing the server log can confirm Wonderland is alive at a glance, without turning on full verbose logging. The optional Discord heartbeat above shares this interval unless given its own (`DiscordHeartbeatIntervalMinutes`). Configurable in `1 - General` (`HeartbeatEnabled`, `HeartbeatIntervalMinutes`).
-
-<a id="barrkbot-export"></a>
-### 🤖 BarrkBOT Export
-Run BarrkBOT, the community Discord bot that answers members' questions from what the server's mods write down? Wonderland feeds it: who's online, each player's platform, sessions, time on the server, deaths and when it first saw them, world progress, the day count, the rates in force and lifetime tallies of what the automation has fed, vacuumed, cached and granted — all **measured by the server itself**, never taken from a client's word. A clean shutdown tells the bot the server is offline instead of leaving it guessing, and nothing private goes out: account ids stay with the admin. Harmless without BarrkBOT — it's two small files beside your config, and it can be switched off.
-
-<a id="valheim-10-native"></a>
-### 🧬 Valheim 1.0 Native
-Built against the Valheim 1.0.15 dedicated-server assemblies — the same binary a live Linux dedicated server runs — and every release is booted on that server. Every game API the mod touches was verified against the 1.0 decompile — including the sector-query API that 1.0 reshaped, which is detected by parameter shape at startup (the older 0.221.x five-argument form is still bridged by reflection, best-effort). The startup log says which path it picked.
+</details>
 
 ---
 
-<a id="configuration"></a>
-## ⚙️ Configuration
+![III](https://img.shields.io/badge/III-DEEPER_CHESTS%2C_FED_FIRES-2e5e3a?style=for-the-badge&labelColor=1b1b1b)
 
-Settings live in `BepInEx/config/wubarrk.wonderland.cfg`, split into numbered sections, each entry documented with its own description, unit, and range right in the file. **Edits are picked up live**: the file is polled every 5 seconds and applied automatically — no server restart needed for a config change to take effect.
+**Twice the rows in every chest, and stations that feed themselves.**
 
-<a id="server-synced-admin-controlled"></a>
-### Server-Synced (Admin Controlled)
-| Section | What it covers |
-| :--- | :--- |
-| `1 - General` | Whether the server locks synced config against client overrides (default on); verbose logging, heartbeat, the tick profiler (slow-frame lines with a per-subsystem breakdown, 5-minute summaries) and the per-frame sweep budget. |
-| `2 - Vacuum & Auto-Harvest` | Enable, interval, batch size, radius, exclusion lists, pickup-effect toggle, and the All Items Float buoyancy toggle (`AllItemsFloatEnabled`) for ground items in water. |
-| `3 - Production Supply` | Enable, interval, batch size, range, reserve floor, and the kiln wood-type filter for fuel/process-material auto-supply. |
-| `4 - Sort` | Enable, interval, and batch size for background stack consolidation. |
-| `5 - Container Rows` | Enable, row multiplier, sweep interval, batch size, and exclusion list for server-side container row growth on vanilla clients (chests and ship cargo alike). |
-| `6 - Raids` | Enable, blocked biomes, and blocked raid-event name list. |
-| `7 - Night Spawns` | Enable, blocked biomes (default includes Mistlands, AshLands, and Plains), and blocked creature prefab list (default includes the full Seeker, Charred, and Fenring families). |
-| `8 - Player Cap` | Maximum concurrent connected players (default 10, vanilla's own limit); crossplay lobby guard toggle. |
-| `9 - Structure Upkeep` | Enable, interval, per-player radius, background sectors-per-sweep, and player-built-only for the no-decay correction pass. |
-| `18 - Boat Upkeep` | Enable and interval for the separate boat repair loop (works at sea; uses the structure pass's per-player radius). |
-| `10 - Starter Grant` | Enable, kit contents, boat hull prefab, and boat placement search radius. |
-| `12 - Security` | Vanilla client mod enforcement (auto-kick with notice, authoritative admin bypass), server-side forced map visibility (`ForcePlayerMapPosition`), automatic boss defeat progression ledger (`MaxAllowedTier = "Auto"`), item exemption & tier override list (`ProgressionItemExemptions`), equipment & magic surveillance (`EquipmentGuard`), vitals guard, position watch, container integrity sweep, and dedicated audit log file. |
-| `13 - Player Controls` | Enable, target range, and which emotes switch a station's auto-supply off and on or recover cached items. |
-| `15 - World Modifiers & Capacity` | Multiplier for player max carry weight (`CarryWeightMultiplier`, default `2.0` = 600 lbs base) and passive stamina regen (`StaminaRegenRateMultiplier`, default `3.0`). Both synced to vanilla clients in real time via Valheim 1.0's native world rate channel. |
-| `16 - Status Effect Roster` | Master switch, one on/off toggle per curated vanilla status effect asset (run speed, swim stamina, stamina regen, boss powers), and the boat-steering requirement for Moder. |
+| | |
+|---|---|
+| 📐 **More rows** | every player-built container is doubled by default — a wood chest from 2 rows to 4, a reinforced chest from 4 to 8, up to 32 — on vanilla clients |
+| ⛵ **Ship holds too** | Karve, longship and the Ashlands drakkar grow like a chest |
+| 🔥 **Production supply** | fireplaces, hearths, torches, smelters and kilns load themselves from the chests around them — fuel and ore tracked separately, so a smelter never idles on a full coal bin |
+| 🧱 **A reserve floor** | a chest is never drained below it; a kiln only gets the wood you allow |
+| 🤲 **Hand-feeding still works** | Wonderland never takes a station away from the player using it |
 
-<a id="local-to-your-game"></a>
-### Local to Your Game
-| Setting | Section | What it does |
-| :--- | :--- | :--- |
-| `VerboseLogging` | `1 - General` | Verbose diagnostic logging. Security findings always log regardless of this setting. |
-| `HeartbeatEnabled` / `HeartbeatIntervalMinutes` | `1 - General` | The periodic "still alive" server-log summary (see Heartbeat above). |
-| `SweepBudgetMs` | `1 - General` | How much of any one server frame each world-wide sweep (vacuum round-robin, container rows, sort, production supply) may use before it yields to the next frame (default 2 ms). Coverage is unchanged — each sweep still walks its batch per interval — the work is just spread across frames instead of landing in one, so a large world never stalls the server for a chest type. Local because it is about this machine's frame time. |
-| `BarrkBotExportEnabled` / `BarrkBotWriteSeconds` | `17 - BarrkBOT Export` | Whether the BarrkBOT export is written, and how often. Local because it describes this server's own files. |
-| *(all of section 14)* | `14 - Discord Notify` | The webhook, which events to announce, the display name, the optional avatar / mention / heartbeat rhythm, and every message template. Local because a webhook URL is a per-server secret. |
+<details>
+<summary>📖 <b>Read the saga</b> — how a vanilla game shows a bigger chest</summary>
 
-**Upgrading from an older release?** Settings carry over automatically on first launch wherever the concept still exists. Anything tied to a removed feature is logged once as a summary and dropped. What changed between releases lives in the changelog, not here.
+**The mechanism is vanilla's own.** A vanilla game accepts item rows beyond a chest's grid when it loads the chest from the server, resizes the grid to fit, and the panel scrolls. The server only keeps one stack parked in the last row so the game keeps drawing it — a pure position move that can never add, remove or resize a stack. The vacuum, the supply and the sort all use the grown rows.
+
+**Width and stack sizes stay vanilla**: a vanilla game refuses extra columns and clamps stacks on load. Tombstones, treasure and dungeon chests, cargo crates and every other world-spawned container keep their vanilla size; add any player-built prefab you want left alone to the exclusion list.
+
+**Ships and carts.** A floating hull is simulated by whoever is nearest it, so rather than write over that player's game, Wonderland borrows the hull the way a second player opens someone else's chest, parks the extra rows and hands it straight back — a tenth of a second. A ship under sail is left alone until it stops: rows, vacuum and sort all pause while it is steered or underway.
+
+**Supply works with nobody online**, and the stations you leave behind through a portal keep working while you are away. Any station can be switched off with an emote (see The Toolbox).
+
+</details>
 
 ---
 
-<a id="dependencies"></a>
-## 📦 Dependencies
+![IV](https://img.shields.io/badge/IV-A_KINDER_WORLD-c9a227?style=for-the-badge&labelColor=1b1b1b)
 
-> ⚠️ **Requires:** BepInEx (the Valheim 1.0 pack, 5.4.2350 or newer). Nothing on the client, ever.
+**A boat on day one, buildings that never rot, and nights that stay in their biome.**
 
-| Dependency | Why |
-| :--- | :--- |
-| **BepInExPack Valheim** (denikson) | The mod loader (also provides HarmonyX). |
-| **JsonDotNET** (ValheimModding) | Declared so mod managers install it; the game already ships its own copy, which is enough. |
+| | |
+|---|---|
+| 🎁 **Starter grant** | every new character gets a one-time kit and a labelled boat, sited in open water facing the sea, with a map pin |
+| 🏚️ **Structure upkeep** | player-built pieces are put back to full health — and the heal holds |
+| ⛵ **Boat upkeep** | a damaged raft, karve, longship or drakkar is repaired on its own schedule — moored, under sail, or under a serpent |
+| ⚔️ **Raids** | chosen high-tier raids never trigger in chosen biomes (Meadows and Black Forest by default) |
+| 🌙 **Night spawns** | hostile night spawns from a list are stopped, whether a player's game or the server spawned them — the Seeker, Charred and Fenring families by default, plus Fulings, drakes and other higher-tier hostiles kept out of the Meadows and Black Forest (`Goblin:Meadows|BlackForest` scopes an entry to its own biomes) |
+| 👥 **Player cap** | raise or lower vanilla's 10-player limit — the server browser shows your cap too |
 
-<a id="installation"></a>
-## 📥 Installation
+<details>
+<summary>📖 <b>Read the saga</b> — how each of these holds</summary>
 
-Wonderland is a **server-side-only** mod — install it once, on the server, and every connected player benefits with nothing to download.
-Just install Wonderland on the server — the dependencies above are pulled in for you.
+**The starter grant happens once per world.** The record is a world key per character, saved inside the world file, so it survives reconnects, restarts and backup restores. Kit contents, hull type and how far to search for water are all settings.
 
-**Manual install:**
-1. Install **BepInExPack Valheim** on the server.
-2. Drop `Wonderland.dll` into the server's `BepInEx/plugins` folder.
-3. Restart the server. That's it — no client install, no client config, nothing for players to do.
+**Upkeep is a correction pass**, not a patch on the decay tick (which belongs to the player's game and could never fire reliably on a dedicated server). A fast pass runs round every connected player — the only ground that can have decayed — and a slow sweep covers the whole map. Each repair goes through the game's own repair message to the owning game, so the full health sticks after the next hit. World-generated ruins are left alone by default. Boats run on their own loop: one near a player is repaired through that player's game, one nobody is near is written by the server. Set the interval short for boats that are hard to sink, long for boats that merely do not rot, or switch it off.
 
-<div align="center">
+**Spawns are server decisions.** A creature is blocked only when its name **and** its biome are both on their lists. The defaults cover Meadows and Black Forest (draugr, draugr elite, wraith, abomination, deathsquito, blobs, stone golem) and the full Seeker, Charred and Fenring families in their own biomes — every prefab name checked against a live game data dump.
 
-*A Valheim mod by [Raven Iron](https://ravenirongames.com/).*
+**Crossplay lobby guard.** A crossplay server can come up registered but invisible — no join code, no server list — when PlayFab forgets who owned the previous run's lobby. Wonderland catches that reply and takes the game's own regenerate-the-code path, so the server comes up findable every time. `CrossplayLobbyGuardEnabled` turns it off; it does nothing on a Steam-only server.
 
-</div>
+</details>
+
+---
+
+![V](https://img.shields.io/badge/V-RATES_AND_BLESSINGS-5b2c83?style=for-the-badge&labelColor=1b1b1b)
+
+**Carry more, tire less — with vanilla's own buffs, not invented ones.**
+
+| | |
+|---|---|
+| ⚖️ **Carry weight ×2** | 600 base, 900 with Megingjord — shown in every vanilla inventory and used for auto-pickup |
+| 🏃 **Stamina regen ×3** | for every connected player |
+| 🧪 **Status effect roster** | real vanilla potions, trinkets and guardian powers kept permanently active on every player |
+
+<details>
+<summary>📖 <b>Read the saga</b> — the roster, effect by effect</summary>
+
+Carry weight and stamina regen use the game's own world-modifier rates, which vanilla games already receive; a change goes out to everyone live. Stamina regen stacks *multiplicatively* with any roster effect that also boosts it — the setting's own description has the maths.
+
+The roster cannot invent an effect — only trigger ones every vanilla game already has, through the same channel the game uses for potions and guardian powers. Distinct effects stack, past vanilla's one-potion-per-kind rule. Each is its own switch:
+
+| Effect | What it gives | Default |
+|---|---|---|
+| `GP_Moder` | +10% run speed, +300 carry weight, frost resistant, sail against the wind | on, **while steering a ship** |
+| `Potion_hasty` | +15% run speed | on |
+| `TrinketIronStamina` | +15% run speed | on |
+| `Potion_swimmer` | −50% swim stamina only | on |
+| `TrinketChitinSwim` | −80% swim stamina, +50% swim speed | on |
+| `Warm` | stamina and eitr regen ×2 | off |
+| `Potion_stamina_lingering` | stamina regen +25% | off |
+| `Potion_tasty` | stamina regen ×2, short-lived | off |
+| `Rested` | health, stamina and eitr regen, faster skill gain | off |
+| `GP_Eikthyr` | −60% run, jump and swim stamina | off |
+| `GP_Bonemass` | free blocking, resistance to physical damage | off |
+| `GP_TheElder` | health regen, more chopping and mining damage | off |
+| `GP_Yagluth` | more damage of all types, farming boost, lightning resistant | off |
+| `GP_Queen` | free sneaking, eitr regen ×2, poison resistant | off |
+
+The three run-speed effects on by default make **+40% at the helm** and +30% on land, because Moder's only applies while you hold the wheel — read from the ship's own steering field, so standing on deck does not count. `BuffRoster_GP_Moder_RequireBoat` off makes it always-on. There is no vanilla way to force an effect off early, so switching one off means it stops being renewed and fades on its own.
+
+</details>
+
+---
+
+![VI](https://img.shields.io/badge/VI-PLAYERS_STEER_IT_BY_EMOTE-1f4e79?style=for-the-badge&labelColor=1b1b1b)
+
+**From any vanilla game, on any platform — from the emote wheel, or typed in chat.**
+
+| Do this | Standing near | It |
+|---|---|---|
+| `/nonono` | a kiln, smelter or fire | switches its auto-supply **off** — what is inside burns out, hand-feeding still works, and it stays off through restarts |
+| `/thumbsup` | the same station | switches it back **on** |
+| `/comehere` | anywhere | drops your cached items at your feet — those within 30 m, or all of them if none are near |
+
+<details>
+<summary>📖 <b>Read the saga</b> — why emotes</summary>
+
+A vanilla game never sends a custom slash command to a server — it runs it locally and prints "not a recognized command" — and plain chat only reaches *other* players, so a player alone produces no chat traffic at all. Emotes are different: every one is written into the player's character data, which always reaches the server. Wonderland answers with a normal on-screen message. The nearest station within 5 m is the target; every emote and the range are settings.
+
+</details>
+
+---
+
+![VII](https://img.shields.io/badge/VII-SECURITY_AND_ANTI--CHEAT-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
+
+**Split honestly between what a server can enforce and what it can only watch.**
+
+| | |
+|---|---|
+| 🚪 **Vanilla-only door** | connecting games are probed for ServerSync, Jotunn, ValheimPlus and AzuAntiCheat — vanilla ignores the probe, a modded game answers and is kicked |
+| 🌱 **Placement guard** | planting faster than a person can place — bulk-planting mods — is purged and the client kicked |
+| ⛏️ **Terrain guard** | terrain edits no hoe, cultivator or pickaxe could make are put back on every screen, and the client kicked |
+| ✉️ **Forged sender** | a message claiming another player's name is dropped, and the real sender logged |
+| 🗺️ **Forced map visibility** | optionally, every player always shows on everyone's map (`ForcePlayerMapPosition`) |
+| 👑 **Progression** | equipment surveillance and the container sweep — see the Progression Ledger |
+| 👁️ **Watched, never corrected** | max HP above a ceiling, impossible stamina, impossible speed, and flying or noclip |
+| 📜 **Its own log** | `BepInEx/logs/wonderland_security.log` — UTC time, player, account and player id, position and what happened |
+
+<details>
+<summary>📖 <b>Read the saga</b> — what each guard checks, and the blind spots named honestly</summary>
+
+**The door.** A kicked game sees *"Failed to connect: Incompatible version"* or *"Vanilla enforcement enabled, connect fairly with vanilla only client"*. Admins on `adminlist.txt` are exempt, judged only by the server's own list.
+
+**Terrain.** Every terrain edit a game sends is the zone's whole set, stamped with the game's own counter, and the server reads it before it lands. A vanilla tool marks a few dozen points per stroke, so a write that rewrites hundreds or thousands (World Edit Commands `terrain`, an Infinity Hammer blueprint), carries a radius vanilla never makes (an uncapped hoe), or comes faster than a hoe can swing is put back, the zone is held out of that game's hands, and the client is kicked. Strokes in a neighbour's zone are charged to the one who made them, so a building party never trips it. **Admins are exempt in full** (`TerrainGuardAdminBypass`) — bring whatever tools you like; what would have tripped the guard is logged as accepted.
+
+**Forged sender.** Every message names its sender, and the server used to believe it — so a modded game could get an innocent player kicked. A message whose claimed sender is not the connection it came in on is dropped before anything acts on it. A vanilla game always signs its own messages, so nothing changes for one. `RoutedSenderGuardEnabled`; admins exempt.
+
+**Map visibility** overrides the "Visible to other players" checkbox, server-side; admins can be exempt for quiet spectating.
+
+**Movement and vitals** are signals for an admin to review, never auto-corrected; admins are exempt.
+
+**What a server can never see**, on any Valheim build: max stamina, skill levels, save-file edits and rendering cheats never reach it. Combat hits are the same: a damage message goes to the victim's own game and the server only relays it, which is why there is no damage check here.
+
+</details>
+
+---
+
+![VIII](https://img.shields.io/badge/VIII-DISCORD_%C2%B7_HEARTBEAT_%C2%B7_BARRKBOT-5b2c83?style=for-the-badge&labelColor=1b1b1b)
+
+**Your community knows what the server is doing.**
+
+| | |
+|---|---|
+| 📣 **Discord notify** | online and offline, joins and leaves, deaths, the first time a brand-new account joins, the first fall of each of the five classic bosses, an optional heartbeat |
+| 🎮 **Platforms named** | every roster says what each player is on — `Alice (PC), Bob (Xbox), Cara (Switch 2)` |
+| 💓 **Heartbeat** | one line in the server log, every 15 minutes by default: world, uptime, who is on and on what |
+| 🤖 **BarrkBOT export** | who is online, platforms, sessions, time played, deaths, world progress, day count, rates, and what the automation has fed, vacuumed, cached and granted — all measured by the server |
+
+<details>
+<summary>📖 <b>Read the saga</b> — templates, and the three optional BarrkBOT files</summary>
+
+**Discord.** Paste one webhook URL and you are done; it lives on your server and is never synced to anyone. Each message is clean Discord markdown — a bold headline, a small grey line beneath it, the live roster where it fits — and every one is a template you can rewrite (`{platform}` is there for any template that wants it). Optional extras, all off by default: your own avatar, a role to ping on boss kills and newcomers, a heartbeat rhythm of its own. Nothing is ever pinged by accident — not even by a player who names their character `@everyone`.
+
+**BarrkBOT** is the community Discord bot that answers members' questions from what the server's mods write down. A clean shutdown tells it the server is offline, and nothing private goes out: account ids stay with the admin. Harmless without BarrkBOT — two small files beside your config — and it can be switched off.
+
+**Three more files, each off by default**, because a new file is something BarrkBOT starts reading out:
+
+- **Activity** — how far each player has travelled, time at sea, biomes seen, who stood at the boss fights. Measured by the server for every player, console included, and never a live position.
+- **The base** — what the player-built chests hold, taken in small slices every ten minutes, plus the last 24 hours of the automation.
+- **Player-reported** — kills, crafts, pieces built, trees felled, boss kills and best skill, only for Alice players who said yes, with `_reported` in every name so it is never mistaken for what the server saw. Kills can only come from here: a creature's owner credits its own kill locally, so no server can count them.
+
+</details>
+
+---
+
+![IX](https://img.shields.io/badge/IX-ALICE%2C_THE_OPTIONAL_COMPANION-5b2c83?style=for-the-badge&labelColor=1b1b1b)
+
+**More for the PC players who want it — nothing taken from anyone who does not.**
+
+| | |
+|---|---|
+| 🔌 **Off until you say** | `AliceLinkEnabled`; a server with it off never says a word to anyone |
+| 🧑‍🤝‍🧑 **Nothing changes for others** | a player without Alice is served exactly as before; an Alice that cannot find the server stays plain vanilla |
+| 🎮 **Console players** | are never asked |
+| 🧾 **Crafting from chests** | nearest chest first, only chests you could open yourself, only plain stacks of materials — never a sword, never an upgraded or crafted item |
+| 💾 **Never lose an item** | the hold is written to a journal before the first chest is touched, so even a server crash is made good on the next start |
+
+<details>
+<summary>📖 <b>Read the saga</b> — the escrow, the vacuum that listens, and the honest note for admins</summary>
+
+**Crafting and building from nearby chests.** Walk up to the workbench with a base full of chests and the recipe simply works. The server takes everything at once or nothing at all: if any ingredient is short, nothing is touched. What it takes is held in escrow — never handed to the game, never added to your bag — and either the craft or placement happens and the held share is spent, or it does not (you cancel, the hold runs out, you log off, the server restarts, the link is switched off) and every item goes straight back where it came from. If that chest is gone or full it goes to the one beside it, and failing that to your item cache. The design chooses a duplicate over a loss, every time. Private chests stay private and guard stones are respected.
+
+**A vacuum that listens.** With Alice the vacuum stops guessing: when a chest wants the stack you just mined, dropped or looted, the server asks your game — the only one that knows — and the stack goes in the moment your game says it is not holding it. If your game is busy, unsure, right beside the stack or silent, nothing happens and the vacuum works as it always has; the server never moves a stack on a game's word alone, only when its own copy proves the hand-over. Fresh drops are pointed out at once, so the chest beside you fills within a heartbeat. Every chest gets a say — vacuum off, a short list (even when empty), a **sink** for whatever no other chest wants, or a shorter reach — remembered per chest by the server, and quietly kept but ignored whenever the link is off. A small line of text says what went where.
+
+**One honest note for admins.** The server cannot see inside a player's game, so it takes the paired client's word that a craft happened; a deliberately modified Alice could keep what it crafted and report it cancelled. That is why crafting and building each have a switch, and both flip live. Craft range, hold times, rates and every extra are in section `20 - Alice Link`.
+
+</details>
+
+---
+
+![THE TOOLBOX](https://img.shields.io/badge/THE_TOOLBOX-QUICK_START_%C2%B7_EMOTES_%C2%B7_HOW--TO-1b1b1b?style=for-the-badge&labelColor=8b1e1e)
+
+**First ten minutes:** install it on the server → start the server once → join with an ordinary game and make a new character (kit, boat and map pin) → drop wood near a chest that holds wood → put coal and ore in chests beside a smelter → read `wonderland_security.log`.
+
+| Emote | | File | |
+|---|---|---|---|
+| `/nonono` | a station's supply off | `BepInEx/config/wubarrk.wonderland.cfg` | every setting, live |
+| `/thumbsup` | back on | `BepInEx/config/Wonderland.ProgressionTiers.txt` | every item's tier, and why |
+| `/comehere` | your cached items, here | `BepInEx/logs/wonderland_security.log` | everything the guards saw |
+
+<details>
+<summary>🖥️ <b>Install it on a server</b></summary>
+
+With a mod manager, or by hand: install **BepInExPack Valheim** on the server, unzip Wonderland into the server's `BepInEx/plugins`, and restart. No client install, no client config, nothing for players to do.
+
+</details>
+
+<details>
+<summary>👑 <b>Move an item to another tier, or free it</b></summary>
+
+Find the item in `Wonderland.ProgressionTiers.txt`, then add it to `ProgressionItemExemptions` as `Prefab:Tier` to pin it, or just `Prefab` to free it. It applies live.
+
+</details>
+
+<details>
+<summary>🚪 <b>Let modded players in</b></summary>
+
+Admins on `adminlist.txt` already get in with anything. For everyone else, set `ModEnforcementEnabled = false` — or keep it on and set `ModEnforcementKick = false` to log instead of kick. Terrain and planting have their own switches in `19 - Plant & Terrain Guard`.
+
+</details>
+
+---
+
+![MULTIPLAYER](https://img.shields.io/badge/MULTIPLAYER-EVERY_PLATFORM%2C_NO_INSTALL-1f4e79?style=for-the-badge&labelColor=1b1b1b)
+
+| Works for every vanilla player | Needs only the server | Needs Alice on the player's PC |
+|---|---|---|
+| everything but the Alice extras — Steam, Xbox, PlayFab and crossplay alike | Wonderland itself | crafting and building from chests · fuel and ore apart · chest settings · the listening vacuum · reported stats |
+
+> ⚠️ Players never need Wonderland. It runs on the dedicated server, and every player is served the same whatever they play on.
+
+---
+
+![COMPATIBILITY](https://img.shields.io/badge/COMPATIBILITY-WHAT_GETS_IN-2e5e3a?style=for-the-badge&labelColor=1b1b1b)
+
+| Mod or game | |
+|---|---|
+| 🛑 **Client mods** | Kicked by default — the vanilla-only door. Admins exempt. `ModEnforcementEnabled` turns it off. |
+| 🛑 **Bulk planting and terrain tools** — PlantEasily, World Edit Commands `terrain`, Infinity Hammer blueprints, an uncapped hoe | Reverted and kicked. Admins exempt in full. |
+| **Alice** | The optional PC companion; off until you enable the link. |
+| **BarrkBOT** | Reads the export files. |
+| **Crossplay** | Steam, Xbox and PlayFab players all get the identical experience. |
+| **The game** | Built against the current dedicated-server assemblies and booted on a real Linux dedicated server every release. Where the game reshaped an API, the shape is detected at startup and the log says which path it took. |
+
+---
+
+![SETTINGS](https://img.shields.io/badge/SETTINGS-LIVE_%C2%B7_NO_RESTART-b8860b?style=for-the-badge&labelColor=1b1b1b)
+
+`BepInEx/config/wubarrk.wonderland.cfg`, in numbered sections, every entry described in the file with its unit and range. **Edits are picked up live**: the file is checked every 5 seconds — no restart. Settings from an older release carry over wherever the idea still exists; anything tied to a removed feature is logged once and dropped.
+
+<details>
+<summary>🔒 <b>Server-synced</b> — the rules of the world, locked to admins</summary>
+
+| Section | Settings | What it covers |
+|---|---|---|
+| 1 - General | `ServerConfigLocked` | only admins change synced settings |
+| 2 - Vacuum & Auto-Harvest | `VacuumEnabled` · `VacuumInterval` · `VacuumBatchSize` · `VacuumRadius` · `VacuumNearPlayersRadius` · `ContainerLinkRadius` · `VacuumExcludedContainers` · `VacuumExcludedItems` · `VacuumEffectEnabled` · `VacuumEffectPrefab` · `VacuumSoundPrefab` · `AutoHarvestEnabled` · `AutoHarvestRadius` · `AllItemsFloatEnabled` · `FloatSurfaceOffset` · `FloatSweepInterval` | the vacuum, the harvest, the splash, floating |
+| 3 - Production Supply | `ProductionSupplyEnabled` · `ProductionSupplyInterval` · `ProductionSupplyBatchSize` · `ProductionSupplyRange` · `ProductionSupplyReserve` · `KilnWoodTypes` | feeding fires and smelters |
+| 4 - Sort | `SortEnabled` · `SortInterval` · `SortBatchSize` | merging stacks |
+| 5 - Container Rows | `ContainerRowsEnabled` · `ContainerRowMultiplier` · `ContainerRowsInterval` · `ContainerRowsBatchSize` · `ContainerRowsExcludedContainers` | deeper chests and ship holds |
+| 6 - Raids | `RaidBlockEnabled` · `RaidBlockedBiomes` · `RaidBlockedEvents` | blocked raids |
+| 7 - Night Spawns | `NightSpawnBlockEnabled` · `NightSpawnBlockedBiomes` · `NightSpawnBlockedCreatures` | blocked night spawns |
+| 8 - Player Cap | `MaxPlayerCount` | the connection limit and the cap the server list shows (10) |
+| 9 - Structure Upkeep | `StructureUpkeepEnabled` · `StructureUpkeepInterval` · `StructureUpkeepPlayerRadius` · `StructureUpkeepSectorsPerSweep` · `StructureUpkeepPlayerBuiltOnly` | no decay |
+| 10 - Starter Grant | `StarterGrantEnabled` · `StarterKitItems` · `StarterBoatPrefab` · `StarterBoatSearchRadius` · `StarterBoatMapPin` | the kit and the boat |
+| 12 - Security | `ModEnforcementEnabled` · `ModEnforcementKick` · `ModEnforcementKickMessage` · `ModEnforcementAdminBypass` · `ModEnforcementActiveProbe` · `ModEnforcementInspectRoutedRpc` · `ModEnforcementStrictVersion` · `ModEnforcementUseIncompatibleVersion` | the vanilla-only door |
+| 12 - Security | `MaxAllowedTier` · `ProgressionItemExemptions` · `EquipmentGuardEnabled` · `EquipmentGuardInterval` · `EquipmentGuardEnforceQuality` · `EquipmentGuardKick` · `EquipmentGuardKickGraceSeconds` · `EquipmentGuardKickMessage` · `GuardsAcceptUnverifiedBuild` · `SecurityWebhookUrl` · `SecurityWebhookMention` · `SecurityWebhookCooldownSeconds` · `EquipmentGuardAdminBypass` · `BannedItemsList` | the ledger and equipment surveillance |
+| 12 - Security | `ItemIntegritySweepEnabled` · `ItemIntegritySweepInterval` · `ItemIntegritySweepBatchSize` · `ItemIntegritySweepCorrect` | the container sweep |
+| 12 - Security | `VitalsGuardEnabled` · `VitalsGuardInterval` · `MaxHealthCeiling` · `StaminaPlausibilityCeiling` · `PositionWatchEnabled` · `PositionWatchInterval` · `SpeedPlausibilityCeiling` · `FlyDetectionTolerance` | vitals and movement, watched |
+| 12 - Security | `RoutedSenderGuardEnabled` · `ForcePlayerMapPosition` · `ForcePlayerMapPositionAdminBypass` | forged senders, map visibility |
+| 13 - Player Controls | `PlayerControlsEnabled` · `ControlRange` · `SupplyOffEmote` · `SupplyOnEmote` · `CacheClaimEmote` | the emotes |
+| 15 - World Modifiers & Capacity | `CarryWeightMultiplier` · `StaminaRegenRateMultiplier` | 2.0 · 3.0 |
+| 16 - Status Effect Roster | `BuffRosterEnabled` · `BuffRoster_GP_Moder_Enabled` · `BuffRoster_GP_Moder_RequireBoat` · `BuffRoster_Potion_hasty_Enabled` · `BuffRoster_TrinketIronStamina_Enabled` · `BuffRoster_Potion_swimmer_Enabled` · `BuffRoster_TrinketChitinSwim_Enabled` · `BuffRoster_Warm_Enabled` · `BuffRoster_Potion_stamina_lingering_Enabled` · `BuffRoster_Potion_tasty_Enabled` · `BuffRoster_Rested_Enabled` · `BuffRoster_GP_Eikthyr_Enabled` · `BuffRoster_GP_Bonemass_Enabled` · `BuffRoster_GP_TheElder_Enabled` · `BuffRoster_GP_Yagluth_Enabled` · `BuffRoster_GP_Queen_Enabled` | the roster |
+| 18 - Boat Upkeep | `BoatUpkeepEnabled` · `BoatUpkeepInterval` | boat repair, at sea too |
+| 19 - Plant & Terrain Guard | `PlacementGuardEnabled` · `PlacementGuardMaxPlantBatch` · `TerrainGuardEnabled` · `TerrainGuardAdminBypass` · `TerrainGuardMaxVerticesPerWrite` · `TerrainGuardMaxVerticesPerMinute` · `TerrainGuardMaxOpsPerMinute` · `TerrainGuardMaxZonesPerMinute` · `TerrainGuardRevert` · `TerrainGuardKick` · `TerrainGuardKickMessage` · `TerrainGuardLogAdminEdits` | planting and terrain |
+
+</details>
+
+<details>
+<summary>🖥️ <b>Local</b> — this server's own machine and secrets</summary>
+
+| Section | Settings |
+|---|---|
+| **1 - General** | `VerboseLogging` · `HeartbeatEnabled` · `HeartbeatIntervalMinutes` · `TickProfilerEnabled` · `TickProfilerSlowFrameMs` · `SweepBudgetMs` |
+| **8 - Player Cap** | `CrossplayLobbyGuardEnabled` |
+| **12 - Security** | `SecurityLogEnabled` · `SecurityLogFileName` |
+| **14 - Discord Notify** | the whole section — `DiscordWebhookUrl`, which events to announce, the name, avatar, mention and heartbeat rhythm, and every message template. Local because a webhook is a secret. |
+| **17 - BarrkBOT Export** | `BarrkBotExportEnabled` · `BarrkBotWriteSeconds` · `BarrkBotActivityExport` · `BarrkBotBaseExport` · `BarrkBotReportedExport` · `BarrkBotStockTopItems` · `BarrkBotReportMinSeconds` |
+| **19 - Plant & Terrain Guard** | `TerrainGuardDiscordNotify` · `TerrainGuardDiscordTemplate` |
+| **20 - Alice Link** | the whole section — `AliceLinkEnabled` (off), the extras (`AliceLinkProduction` · `AliceLinkContainers` · `AliceLinkCrafting` · `AliceLinkBuildFromChests` · `AliceLinkCraftCheated` · `AliceLinkVacuum` · `AliceLinkVacuumRelease` · `AliceLinkVacuumNudge` · `AliceLinkContainerPrefs` · `AliceLinkVacuumToasts`), and the ranges, hold times and rates. Local because Alice players need not carry ServerSync. |
+
+`SweepBudgetMs` (2 ms) is how much of one server frame each world-wide sweep may use before it waits for the next frame — the work is spread out, never skipped, so a large world never stalls the server. Security findings always log, whatever `VerboseLogging` says.
+
+</details>
+
+---
+
+![CREDITS](https://img.shields.io/badge/CREDITS-THANK_YOU-1b1b1b?style=for-the-badge&labelColor=c9a227)
+
+**Needs:** **BepInExPack Valheim** `5.4.2360` — the mod loader · **JsonDotNET** `13.0.4` — declared so mod managers install it; the game ships its own copy, which is enough. Nothing on the client, ever.
+
+*Made by Wubarrk — [ravenirongames.com](https://ravenirongames.com/). Bug reports welcome on [Discord](https://discord.gg/GTTCnGS6Ym).*

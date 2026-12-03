@@ -19,6 +19,7 @@ import json
 import pathlib
 import shutil
 import sys
+import struct
 import zipfile
 
 # Deterministic zip timestamp. 1980-01-01 is the earliest the zip format can encode.
@@ -39,6 +40,84 @@ def stamp_manifest(manifest_path: pathlib.Path, version: str) -> None:
     print(f"fold: manifest version_number -> {version}")
 
 
+def pdb_documents(path):
+    """The source paths a portable PDB records. pdb_match.py searches for "/home/" as one string, but these are stored
+    split into parts, so a full source path gets past it: they are read out here."""
+    data = pathlib.Path(path).read_bytes()
+    pos = 16 + struct.unpack_from("<I", data, 12)[0]
+    count = struct.unpack_from("<H", data, pos + 2)[0]
+    pos += 4
+    streams = {}
+    for _ in range(count):
+        off, size = struct.unpack_from("<II", data, pos)
+        pos += 8
+        end = data.index(b"\0", pos)
+        streams[data[pos:end].decode("ascii")] = data[off:off + size]
+        pos = (end + 4) & ~3
+
+    blob, table = streams["#Blob"], streams["#~"]
+
+    def compressed(i):
+        x = blob[i]
+        if x & 0x80 == 0:
+            return x, i + 1
+        if x & 0xC0 == 0x80:
+            return ((x & 0x3F) << 8) | blob[i + 1], i + 2
+        return ((x & 0x1F) << 24) | (blob[i + 1] << 16) | (blob[i + 2] << 8) | blob[i + 3], i + 4
+
+    heaps = table[6]
+    valid = struct.unpack_from("<Q", table, 8)[0]
+    at, rows = 24, {}
+    for i in range(64):
+        if valid >> i & 1:
+            rows[i] = struct.unpack_from("<I", table, at)[0]
+            at += 4
+    if not rows or min(rows) != 0x30:   # Document is the first table of a stand-alone portable PDB
+        raise ValueError("no Document table")
+    blob_index = 4 if heaps & 4 else 2
+    guid_index = 4 if heaps & 2 else 2
+    row_size = 2 * blob_index + 2 * guid_index
+
+    names = []
+    for r in range(rows[0x30]):
+        index = struct.unpack_from("<I" if blob_index == 4 else "<H", table, at + r * row_size)[0]
+        length, i = compressed(index)
+        end = i + length
+        separator = chr(blob[i]) if blob[i] else ""
+        i += 1
+        parts = []
+        while i < end:
+            part, i = compressed(i)
+            if part == 0:
+                parts.append("")
+            else:
+                n, j = compressed(part)
+                parts.append(blob[j:j + n].decode("utf-8", "replace"))
+        names.append(separator.join(parts))
+    return names
+
+
+def check_pdb(built_dll: pathlib.Path) -> pathlib.Path:
+    """Studio rule (2026-11-20): ship the PDB that matches the DLL, with no full source path in it."""
+    import re
+    pdb = built_dll.with_suffix(".pdb")
+    root = pathlib.Path(__file__).resolve().parent.parent
+    libs = next((p for p in (root.parent / "libs-Tools", root.parent.parent / "libs-Tools") if (p / "pdb_match.py").is_file()), None)
+    if not pdb.is_file() or libs is None:
+        raise SystemExit(f"fold: FAILED - no PDB at {pdb} or no libs-Tools/pdb_match.py")
+    sys.path.insert(0, str(libs))
+    from pdb_match import check as pdb_check
+    ok, msg = pdb_check(str(built_dll), str(pdb))
+    if not ok:
+        raise SystemExit("fold: FAILED - PDB: " + msg)
+    docs = pdb_documents(pdb)
+    full = [d for d in docs if d.startswith(("/", "\\")) or re.match(r"[A-Za-z]:", d)]
+    if not docs or full:
+        raise SystemExit(f"fold: FAILED - PDB records {len(full)} of {len(docs)} source paths in full: {full[:3]}")
+    print(f"fold: {msg}; PDB source paths: 0 full paths in {len(docs)}")
+    return pdb
+
+
 def stage_dll(built_dll: pathlib.Path, dist: pathlib.Path) -> pathlib.Path:
     staged = dist / "plugins" / built_dll.name
     staged.parent.mkdir(parents=True, exist_ok=True)
@@ -56,6 +135,7 @@ def pack(dist: pathlib.Path, version: str, staged_dll: pathlib.Path) -> pathlib.
         if src.exists():
             entries.append((name, src))
     entries.append(("plugins/" + staged_dll.name, staged_dll))
+    entries.append(("plugins/" + staged_dll.with_suffix(".pdb").name, staged_dll.with_suffix(".pdb")))
 
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         for arcname, src in entries:
@@ -98,7 +178,9 @@ def main() -> int:
         version = "0.10.4"
 
     stamp_manifest(manifest_file, version)
+    pdb = check_pdb(dll)
     staged = stage_dll(dll, dist)
+    shutil.copy2(pdb, staged.with_suffix(".pdb"))
     pack(dist, version, staged)
     return 0
 

@@ -6,7 +6,7 @@ namespace Wonderland.Subsystems.ItemFlow
 {
     /// <summary>
     /// The auto-harvest trigger. Every routed RPC the dedicated server handles passes through
-    /// ZRoutedRpc.HandleRoutedRPC (1.0.12 server decompile 83646); a pick is the owner client's
+    /// ZRoutedRpc.HandleRoutedRPC; a pick is the owner client's
     /// "RPC_SetPicked" true addressed to Everybody (Pickable.RPC_Pick 71050), and for a ZDO the server has no
     /// instance of - every pickable near a player - vanilla drops it there without a trace
     /// (VALHEIM-DEDICATED-SERVER-FACTS: "a routed RPC aimed at a ZDO with no local instance is dropped,

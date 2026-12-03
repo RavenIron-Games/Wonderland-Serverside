@@ -36,7 +36,7 @@ namespace Wonderland.Core.Data
 
             // Split into separate methods, not an if/else inline, deliberately: FindNear_Native's body is
             // statically typed against Vector2s and SimulationDistance (this mod's compile-time reference
-            // build, Valheim 1.0.7). A method containing a call the loaded assembly doesn't have throws at
+            // build, Valheim 1.0). A method containing a call the loaded assembly doesn't have throws at
             // JIT of THAT METHOD, taking it down even with a try/catch around the call site - so on an
             // older server this whole method must never be JIT-compiled, which means never called, which
             // is what the dispatch below guarantees. See Core/Compat/GameShape.cs.
@@ -73,7 +73,7 @@ namespace Wonderland.Core.Data
         {
             Vector2s sector = ZoneSystem.GetZone(worldPos);
             // classic: true reproduces the pre-1.0 square-ring sweep (every sector within `area` rings).
-            // Without it, 1.0.7 filters each ring through ZoneSystem.ZonesWithinRadius into a disc that
+            // Without it, Valheim 1.0 filters each ring through ZoneSystem.ZonesWithinRadius into a disc that
             // drops the corner sectors, and the metre-radius post-filter below would then be applied to a
             // set that already missed objects sitting diagonally across a sector boundary. far = 0 is the
             // old distantArea 0 - Wonderland never wants distant-only ZDOs in a radius query.

@@ -203,6 +203,9 @@ namespace Wonderland.Subsystems.Security
             {
                 ModEnforcement.OnPeerDisconnected(peer);
                 EquipmentGuard.OnPeerDisconnected(peer);
+                TerrainGuard.OnPeerDisconnected(peer);
+                RoutedRpcGate.OnPeerDisconnected(peer);
+                Companion.CompanionLink.OnPeerDisconnected(peer);
             }
         }
 
@@ -213,8 +216,7 @@ namespace Wonderland.Subsystems.Security
             public static void Postfix(ZDO __result, [HarmonyArgument(2)] int prefabHash)
             {
                 if (__result == null || prefabHash != 0) return;
-                if (WonderlandConfig.ModEnforcementEnabled?.Value == false) return;
-                if (WonderlandConfig.ModEnforcementPlacementGuard?.Value == false) return;
+                if (WonderlandConfig.PlacementGuardEnabled?.Value == false) return;
 
                 ModEnforcement.RegisterPendingPlacement(__result.m_uid);
             }
@@ -226,8 +228,7 @@ namespace Wonderland.Subsystems.Security
             [HarmonyPostfix]
             public static void Postfix(ZDO __instance)
             {
-                if (WonderlandConfig.ModEnforcementEnabled?.Value == false) return;
-                if (WonderlandConfig.ModEnforcementPlacementGuard?.Value == false) return;
+                if (WonderlandConfig.PlacementGuardEnabled?.Value == false) return;
 
                 if (ModEnforcement.IsPendingPlacement(__instance.m_uid))
                 {

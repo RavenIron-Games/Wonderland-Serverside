@@ -48,6 +48,56 @@ namespace Wonderland.Subsystems.WorldGovernor
             return matcher.InstructionEnumeration();
         }
 
+        /// <summary>
+        /// The second vanilla 10. ZSteamMatchmaking.RegisterServer hardcodes SteamGameServer.SetMaxPlayerCount(10),
+        /// which is the "x / 10" the Steam server browser, A2S queries and every status page show. The handshake
+        /// cap above never touched it, so a server that admits 40 still advertised 10 (Azumatt-MaxPlayerCount used
+        /// to cover this half until it was retired in favour of this mod). A postfix re-sets it to the configured
+        /// cap right after vanilla's call. Steamworks is not referenced by this project, so it goes through
+        /// reflection; on a crossplay server the Steam call is harmless (PlayFab keeps its own fixed 10).
+        /// </summary>
+        [HarmonyPatch(typeof(ZSteamMatchmaking), nameof(ZSteamMatchmaking.RegisterServer))]
+        [HarmonyPostfix]
+        public static void Postfix_RegisterServer()
+        {
+            ApplySteamMaxPlayers("server registered");
+        }
+
+        private static MethodInfo? _setMaxPlayerCount;
+        private static bool _setMaxPlayerCountLooked;
+
+        /// <summary>Tells Steam the configured cap. Also called when MaxPlayerCount changes while running.</summary>
+        public static void ApplySteamMaxPlayers(string reason)
+        {
+            if (ZNet.instance == null || !ZNet.instance.IsDedicated())
+            {
+                return;
+            }
+            if (!_setMaxPlayerCountLooked)
+            {
+                _setMaxPlayerCountLooked = true;
+                _setMaxPlayerCount = AccessTools.TypeByName("Steamworks.SteamGameServer")?.GetMethod("SetMaxPlayerCount", BindingFlags.Public | BindingFlags.Static, null, new[] { typeof(int) }, null);
+                if (_setMaxPlayerCount == null)
+                {
+                    WonderlandDebug.LogWarning("[PlayerCapGovernor] Steamworks SteamGameServer.SetMaxPlayerCount not found - the server browser keeps showing vanilla's 10 (joins still use MaxPlayerCount).");
+                }
+            }
+            if (_setMaxPlayerCount == null)
+            {
+                return;
+            }
+            int cap = GetConfiguredCap();
+            try
+            {
+                _setMaxPlayerCount.Invoke(null, new object[] { cap });
+                WonderlandDebug.LogAlways($"[PlayerCapGovernor] Steam server listing max players set to {cap} ({reason}).");
+            }
+            catch (System.Exception ex)
+            {
+                WonderlandDebug.LogWarning($"[PlayerCapGovernor] could not set the Steam listing's max players ({reason}): {ex.GetBaseException().Message}");
+            }
+        }
+
         // Called from the patched IL in place of the vanilla literal 10.
         public static int GetConfiguredCap()
         {

@@ -10,7 +10,7 @@ namespace Wonderland.Subsystems.Security
     ///
     /// Max HP is observable but NOT correctable from the server, and the first version of this file
     /// (and a whole Vitality subsystem beside it) was wrong to claim otherwise. Two independent reasons,
-    /// both read from the 1.0.7 server decompile: the owning client rewrites s_maxHealth from its food
+    /// both read from the vanilla server decompile: the owning client rewrites s_maxHealth from its food
     /// values every second (Player.UpdateFood -> SetMaxHealth), so any server write is undone within a
     /// second; and while the player is moving, the owner's own DataRevision on that ZDO outruns the
     /// server's copy, so ZDOMan.RPC_ZDOData on the owner discards the server's write as stale before it

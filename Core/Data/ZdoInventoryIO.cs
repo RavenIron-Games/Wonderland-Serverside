@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using UnityEngine;
+
 namespace Wonderland.Core.Data
 {
     /// <summary>
@@ -17,10 +20,94 @@ namespace Wonderland.Core.Data
     /// </summary>
     public static class ZdoInventoryIO
     {
-        /// <summary>True while some player has the container's interaction UI open - skip it this tick.</summary>
+        /// <summary>
+        /// A container the server has just handed to a player (Alice's OpenContainer: ForceSendZDO + SetOwner,
+        /// the same two calls Container.RPC_RequestOpen makes). Between the hand-over and the new owner's game
+        /// loading the chest and writing s_inUse = 1 there is a window of a few hundred milliseconds in which
+        /// IsBusy alone would say "free": an engine writing s_items inside it would be overwritten by the
+        /// owner's next Save() of its older in-memory copy - an item fed or vacuumed that is simply gone.
+        /// Zero item loss is the rule, so the chest counts as busy until the owner has opened and closed it
+        /// (s_inUse seen at 1 and then at 0), the owner disconnects, or HandoverSeconds pass.
+        /// </summary>
+        private sealed class Handover
+        {
+            public long Owner;
+            public float Until;
+            public bool SawInUse;
+        }
+
+        private const float HandoverSeconds = 8f;
+        private static readonly Dictionary<ZDOID, Handover> _handovers = new Dictionary<ZDOID, Handover>();
+        private static readonly List<ZDOID> _handoverDone = new List<ZDOID>();
+
+        public static int HandoverCount => _handovers.Count;
+
+        public static void BeginHandover(ZDOID container, long newOwner)
+        {
+            _handovers[container] = new Handover { Owner = newOwner, Until = Time.time + HandoverSeconds };
+        }
+
+        public static void OnPeerDisconnected(long uid)
+        {
+            if (_handovers.Count == 0)
+            {
+                return;
+            }
+            _handoverDone.Clear();
+            foreach (KeyValuePair<ZDOID, Handover> entry in _handovers)
+            {
+                if (entry.Value.Owner == uid)
+                {
+                    _handoverDone.Add(entry.Key);
+                }
+            }
+            foreach (ZDOID id in _handoverDone)
+            {
+                _handovers.Remove(id);
+            }
+        }
+
+        /// <summary>Every frame: end a hand-over that ran its course (opened then closed) or timed out.</summary>
+        public static void OnUpdate()
+        {
+            if (_handovers.Count == 0 || ZDOMan.instance == null)
+            {
+                return;
+            }
+            float now = Time.time;
+            _handoverDone.Clear();
+            foreach (KeyValuePair<ZDOID, Handover> entry in _handovers)
+            {
+                ZDO? zdo = ZDOMan.instance.GetZDO(entry.Key);
+                if (zdo == null || now > entry.Value.Until)
+                {
+                    _handoverDone.Add(entry.Key);
+                    continue;
+                }
+                bool inUse = zdo.GetInt(ZDOVars.s_inUse) == 1;
+                if (inUse)
+                {
+                    entry.Value.SawInUse = true;
+                }
+                else if (entry.Value.SawInUse)
+                {
+                    _handoverDone.Add(entry.Key); // opened and closed: the owner's copy is current and written back
+                }
+            }
+            foreach (ZDOID id in _handoverDone)
+            {
+                _handovers.Remove(id);
+            }
+        }
+
+        /// <summary>True while some player has the container's interaction UI open, or the server has just handed it to one - skip it this tick.</summary>
         public static bool IsBusy(ZDO zdo)
         {
-            return zdo.GetInt(ZDOVars.s_inUse) == 1;
+            if (zdo.GetInt(ZDOVars.s_inUse) == 1)
+            {
+                return true;
+            }
+            return _handovers.Count > 0 && _handovers.TryGetValue(zdo.m_uid, out Handover handover) && Time.time <= handover.Until;
         }
 
         /// <summary>

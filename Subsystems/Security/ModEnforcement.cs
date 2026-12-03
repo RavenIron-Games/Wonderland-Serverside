@@ -115,8 +115,7 @@ namespace Wonderland.Subsystems.Security
         public static void EvaluatePlacement(ZDO zdo)
         {
             if (zdo == null || ZNet.instance == null || !ZNet.instance.IsServer()) return;
-            if (WonderlandConfig.ModEnforcementEnabled?.Value == false) return;
-            if (WonderlandConfig.ModEnforcementPlacementGuard?.Value == false) return;
+            if (WonderlandConfig.PlacementGuardEnabled?.Value == false) return;
 
             int prefab = zdo.GetPrefab();
             if (!IsPlantPrefab(prefab)) return;
@@ -141,7 +140,7 @@ namespace Wonderland.Subsystems.Security
 
             queue.Enqueue(new PlacementRecord(now, zdo.m_uid));
 
-            int maxAllowed = WonderlandConfig.ModEnforcementMaxPlantBatch?.Value ?? 4;
+            int maxAllowed = WonderlandConfig.PlacementGuardMaxPlantBatch?.Value ?? 4;
             if (queue.Count > maxAllowed)
             {
                 int count = queue.Count;
@@ -332,6 +331,40 @@ namespace Wonderland.Subsystems.Security
 
         public static void KickNonVanillaClient(ZRpc? rpc, ZNetPeer? peer, string reason)
         {
+            string kickMessage = WonderlandConfig.ModEnforcementKickMessage?.Value ?? "Vanilla enforcement enabled, connect fairly with vanilla only client";
+            KickClient(rpc, peer, reason, kickMessage, "ModEnforcement", "Non-vanilla client detected",
+                honourAdminBypass: true, kickEnabled: WonderlandConfig.ModEnforcementKick?.Value != false);
+        }
+
+        /// <summary>Seconds a guard's notice stays on the player's screen before the disconnect. The game's own kick
+        /// screen cannot carry a reason on a vanilla client, so the reason has to be read in the world first.</summary>
+        public const float GuardKickNoticeSeconds = 5f;
+
+        private sealed class DelayedKick
+        {
+            public ZNetPeer Peer = null!;
+            public float Due;
+            public string Message = "";
+            public bool KickedStatus;
+        }
+
+        private static readonly List<DelayedKick> _delayedKicks = new List<DelayedKick>();
+
+        /// <summary>
+        /// The one disconnect path every guard shares: audit flag, the notice on the client's screen and
+        /// console, then the vanilla disconnect. <paramref name="honourAdminBypass"/> applies
+        /// ModEnforcementAdminBypass here; a guard with its own bypass setting decides before calling and
+        /// passes false. <paramref name="kickEnabled"/> false = flag only, stay connected.
+        /// <paramref name="noticeSeconds"/> &gt; 0 (the in-world guards): a player already in the world gets the notice as a
+        /// centre banner and a chat line (PlayerNotice) and is disconnected that many seconds later, once - a second kick
+        /// for a peer already counting down is logged and dropped. <paramref name="kickedStatus"/> true ends with the game's
+        /// own "kicked" screen instead of ModEnforcementUseIncompatibleVersion's "incompatible version" disguise, which is
+        /// meant for refusing modded clients at the door, not for a player the terrain or equipment guard removes.
+        /// <paramref name="chatMessage"/>: the chat line when <paramref name="kickMessage"/> carries $tokens (chat does not localize).
+        /// </summary>
+        public static void KickClient(ZRpc? rpc, ZNetPeer? peer, string reason, string kickMessage, string category, string headline,
+            bool honourAdminBypass, bool kickEnabled, float noticeSeconds = 0f, bool kickedStatus = false, string? chatMessage = null)
+        {
             string hostName = peer?.m_socket?.GetHostName() ?? rpc?.GetSocket()?.GetHostName() ?? "Unknown";
             string playerName = peer?.m_playerName ?? hostName;
             long playerId = peer?.m_playerID ?? 0L;
@@ -339,78 +372,116 @@ namespace Wonderland.Subsystems.Security
             string utcStamp = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss 'UTC'");
             string detectionStamp = $"[STAMP: {utcStamp}] [DETECTED: {reason}]";
 
-            if (IsAdmin(hostName))
+            if (honourAdminBypass && IsAdmin(hostName))
             {
-                WonderlandDebug.LogAlways($"[SECURITY:ModEnforcement] {detectionStamp} Admin {playerName} ({hostName}) triggered mod detection ({reason}) but was BYPASSED due to adminlist.");
+                WonderlandDebug.LogAlways($"[SECURITY:{category}] {detectionStamp} Admin {playerName} ({hostName}) triggered {category} ({reason}) but was BYPASSED due to adminlist.");
                 return;
             }
 
-            string kickMessage = WonderlandConfig.ModEnforcementKickMessage?.Value ?? "Vanilla enforcement enabled, connect fairly with vanilla only client";
+            AuditLog.Flag(category, playerName, $"{detectionStamp} {headline} ({reason}) - {(kickEnabled ? "KICKING" : "flagged, kick disabled")}. Notice: \"{kickMessage}\"", playerId, hostName);
 
-            AuditLog.Flag("ModEnforcement", playerName, $"{detectionStamp} Non-vanilla client detected ({reason}) - KICKING. Notice: \"{kickMessage}\"", playerId);
-
-            if (WonderlandConfig.ModEnforcementKick?.Value == false)
+            if (!kickEnabled)
             {
-                WonderlandDebug.LogAlways($"[SECURITY:ModEnforcement] {detectionStamp} Auto-kick disabled by config for {playerName}.");
                 return;
             }
 
             try
             {
-                // 1. Deliver center HUD banner and chat broadcast if peer has entered world
-                if (peer != null && peer.m_uid != 0 && ZRoutedRpc.instance != null)
+                bool inWorld = peer != null && peer.m_uid != 0 && peer.m_characterID != ZDOID.None;
+                if (inWorld && noticeSeconds > 0f)
                 {
-                    if (peer.m_characterID != ZDOID.None)
+                    for (int i = 0; i < _delayedKicks.Count; i++)
                     {
-                        ZRoutedRpc.instance.InvokeRoutedRPC(peer.m_uid, peer.m_characterID, "Message", (int)MessageHud.MessageType.Center, kickMessage, 0);
+                        if (_delayedKicks[i].Peer == peer)
+                        {
+                            return; // already on its way out; the flag above is the record
+                        }
                     }
-
-                    var serverUser = new UserInfo
-                    {
-                        Name = "Server",
-                        UserId = new Splatform.PlatformUserID("0")
-                    };
-                    ZRoutedRpc.instance.InvokeRoutedRPC(peer.m_uid, "ChatMessage", Vector3.zero, (int)Talker.Type.Normal, serverUser, kickMessage);
+                    PlayerNotice.Send(peer!, kickMessage, chatMessage ?? kickMessage);
+                    _delayedKicks.Add(new DelayedKick { Peer = peer!, Due = Time.time + noticeSeconds, Message = kickMessage, KickedStatus = kickedStatus });
+                    return;
                 }
 
-                bool useIncompat = WonderlandConfig.ModEnforcementUseIncompatibleVersion?.Value != false;
-                ZNet.ConnectionStatus status = useIncompat
-                    ? ZNet.ConnectionStatus.ErrorVersion
-                    : ZNet.ConnectionStatus.ErrorKicked;
-
-                // 2. Deliver console RemotePrint and status over ZRpc wire
-                ZRpc activeRpc = rpc ?? peer?.m_rpc;
-                if (activeRpc != null && activeRpc.IsConnected())
+                // 1. Deliver center HUD banner and chat line if peer has entered world
+                if (inWorld)
                 {
-                    activeRpc.Invoke("RemotePrint", kickMessage);
-                    activeRpc.Invoke("Error", (int)status);
-                    if (!useIncompat)
-                    {
-                        activeRpc.Invoke("Kicked");
-                    }
+                    PlayerNotice.Send(peer!, kickMessage, chatMessage ?? kickMessage);
                 }
-
-                // 3. Trigger server-side peer disconnect
-                ZNetPeer activePeer = peer ?? (activeRpc != null && ZNet.instance != null ? ZNet.instance.GetPeer(activeRpc) : null);
-                if (activePeer != null)
-                {
-                    if (!useIncompat)
-                    {
-                        ZNet.instance?.InternalKick(activePeer);
-                    }
-                    else
-                    {
-                        ZNet.PeersToDisconnectAfterKick[activePeer] = Time.time + 1f;
-                    }
-                }
-                else if (activeRpc != null)
-                {
-                    activeRpc.GetSocket()?.Dispose();
-                }
+                SendKick(rpc, peer, kickMessage, kickedStatus);
             }
             catch (Exception ex)
             {
-                WonderlandDebug.LogWarning($"[SECURITY:ModEnforcement] Error kicking client {playerName}: {ex.Message}");
+                WonderlandDebug.LogWarning($"[SECURITY:{category}] Error kicking client {playerName}: {ex.Message}");
+            }
+        }
+
+        /// <summary>Runs the delayed guard kicks whose notice time is up. Called every frame from SecuritySubsystem.</summary>
+        public static void OnUpdate()
+        {
+            if (_delayedKicks.Count == 0)
+            {
+                return;
+            }
+            float now = Time.time;
+            for (int i = _delayedKicks.Count - 1; i >= 0; i--)
+            {
+                DelayedKick kick = _delayedKicks[i];
+                if (now < kick.Due)
+                {
+                    continue;
+                }
+                _delayedKicks.RemoveAt(i);
+                if (kick.Peer.m_rpc == null || !kick.Peer.m_rpc.IsConnected())
+                {
+                    continue; // left on their own during the notice
+                }
+                try
+                {
+                    SendKick(kick.Peer.m_rpc, kick.Peer, kick.Message, kick.KickedStatus);
+                }
+                catch (Exception ex)
+                {
+                    WonderlandDebug.LogWarning($"[SECURITY] Error kicking client {kick.Peer.m_playerName}: {ex.Message}");
+                }
+            }
+        }
+
+        /// <summary>The wire half of a kick: console line, connection status, disconnect.</summary>
+        private static void SendKick(ZRpc? rpc, ZNetPeer? peer, string kickMessage, bool kickedStatus)
+        {
+            bool useIncompat = !kickedStatus && WonderlandConfig.ModEnforcementUseIncompatibleVersion?.Value != false;
+            ZNet.ConnectionStatus status = useIncompat
+                ? ZNet.ConnectionStatus.ErrorVersion
+                : ZNet.ConnectionStatus.ErrorKicked;
+
+            // 2. Deliver console RemotePrint and status over ZRpc wire
+            ZRpc? activeRpc = rpc ?? peer?.m_rpc;
+            if (activeRpc != null && activeRpc.IsConnected())
+            {
+                activeRpc.Invoke("RemotePrint", kickMessage);
+                activeRpc.Invoke("Error", (int)status);
+                if (!useIncompat)
+                {
+                    activeRpc.Invoke("Kicked");
+                }
+            }
+
+            // 3. Trigger server-side peer disconnect
+            ZNetPeer? activePeer = peer ?? (activeRpc != null && ZNet.instance != null ? ZNet.instance.GetPeer(activeRpc) : null);
+            if (activePeer != null)
+            {
+                if (!useIncompat)
+                {
+                    ZNet.instance?.InternalKick(activePeer);
+                }
+                else
+                {
+                    ZNet.PeersToDisconnectAfterKick[activePeer] = Time.time + 1f;
+                }
+            }
+            else if (activeRpc != null)
+            {
+                activeRpc.GetSocket()?.Dispose();
             }
         }
 

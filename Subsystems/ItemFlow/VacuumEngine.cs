@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Wonderland.Core;
 using Wonderland.Core.Data;
+using Wonderland.Subsystems.Companion;
 using Wonderland.Subsystems.Storage;
 
 namespace Wonderland.Subsystems.ItemFlow
@@ -90,6 +91,7 @@ namespace Wonderland.Subsystems.ItemFlow
         /// name (what match-required compares), so a ground ZDO is classified without a single GetPrefab.</summary>
         private static readonly Dictionary<int, string> _prefabNameByHash = new Dictionary<int, string>();
         private static readonly Dictionary<int, string> _itemNameByPrefab = new Dictionary<int, string>();
+        private static readonly Dictionary<string, string> _prefabBySharedName = new Dictionary<string, string>();
         private static readonly List<string> _groundNames = new List<string>();
         private static readonly List<ZDO> _nearContainers = new List<ZDO>();
 
@@ -184,6 +186,7 @@ namespace Wonderland.Subsystems.ItemFlow
             _itemDropPrefabHashes.Clear();
             _prefabNameByHash.Clear();
             _itemNameByPrefab.Clear();
+            _prefabBySharedName.Clear();
             _containerNames.Clear();
             if (ZNetScene.instance != null)
             {
@@ -203,6 +206,12 @@ namespace Wonderland.Subsystems.ItemFlow
                     _itemDropPrefabHashes.Add(entry.Key);
                     _prefabNameByHash[entry.Key] = prefab.name;
                     _itemNameByPrefab[entry.Key] = itemName;
+                    // Several prefabs can share one shared name; the shortest prefab name (then ordinal) is the stable pick.
+                    if (!_prefabBySharedName.TryGetValue(itemName, out string? known) || prefab.name.Length < known.Length
+                        || (prefab.name.Length == known.Length && string.CompareOrdinal(prefab.name, known) < 0))
+                    {
+                        _prefabBySharedName[itemName] = prefab.name;
+                    }
                 }
             }
             WonderlandDebug.LogAlways($"[Vacuum] tracking {_containerPrefabHashes.Count} container and {_itemDropPrefabHashes.Count} item prefab types.");
@@ -357,50 +366,66 @@ namespace Wonderland.Subsystems.ItemFlow
                 }
             }
 
-            float radiusSqr = vacuumRadius * vacuumRadius;
             int processed = 0;
             // Index-based on purpose: ProcessContainer runs inside this loop, and the two spatial queries it
             // can reach (VacuumGroundItemsInto, GridGrowth.FindNearestSiblingContainer) allocate their own
             // lists today - an enumerator here would turn any future buffer reuse into an exception mid-pass.
             int count = _nearContainers.Count;
             int start = count > 0 ? (int)((uint)_nearRotation % (uint)count) : 0;
-            for (int k = 0; k < count; k++)
+            // Two sweeps over the same rotation when an Alice player has made a sink (ContainerPrefs, CatchAll): the
+            // matching chests first, the sinks after, so a sink only ever sees what no matching chest took.
+            bool sinksActive = ContainerPrefs.HasSinks;
+            for (int phase = 0; phase < (sinksActive ? 2 : 1); phase++)
             {
-                ZDO containerZdo = _nearContainers[(start + k) % count];
-                bool busy = ZdoInventoryIO.IsBusy(containerZdo); // a player has it open: not judged this pass
-                bool overBudget = processed >= MaxContainersPerVacuumAround;
-                bool known = _containerNames.TryGetValue(containerZdo.m_uid, out ContainerNames cached) && cached.Revision == containerZdo.DataRevision;
-                Vector3 position = containerZdo.GetPosition();
-                bool qualifies = false;
-                for (int i = 0; i < _groundItems.Count; i++)
+                for (int k = 0; k < count; k++)
                 {
-                    ZDO ground = _groundItems[i];
-                    if (_destroyedThisBatch.Contains(ground.m_uid) || _holds.ContainsKey(ground.m_uid))
-                    {
-                        continue; // taken, or claimed, by a container earlier in this call
-                    }
-                    if ((ground.GetPosition() - position).sqrMagnitude > radiusSqr)
+                    ZDO containerZdo = _nearContainers[(start + k) % count];
+                    ContainerPrefsData? prefs = ContainerPrefs.TryGet(containerZdo.m_uid);
+                    if (sinksActive && (prefs != null && prefs.Mode == ChestVacuumMode.CatchAll) != (phase == 1))
                     {
                         continue;
                     }
-                    if (known && !cached.Names.ContainsKey(_groundNames[i]))
+                    if (prefs != null && !prefs.Vacuum)
                     {
-                        continue; // held none of that type when last read, and nothing has written it since
+                        continue; // vacuum switched off for this chest: not even loaded for it
                     }
-                    qualifies = true;
-                    if (!busy && !overBudget)
+                    bool busy = ZdoInventoryIO.IsBusy(containerZdo); // a player has it open: not judged this pass
+                    bool overBudget = processed >= MaxContainersPerVacuumAround;
+                    bool known = _containerNames.TryGetValue(containerZdo.m_uid, out ContainerNames cached) && cached.Revision == containerZdo.DataRevision;
+                    Vector3 position = containerZdo.GetPosition();
+                    float chestRadius = ContainerPrefs.EffectiveRadius(prefs, vacuumRadius);
+                    float radiusSqr = chestRadius * chestRadius;
+                    bool qualifies = false;
+                    for (int i = 0; i < _groundItems.Count; i++)
                     {
-                        break;
+                        ZDO ground = _groundItems[i];
+                        if (_destroyedThisBatch.Contains(ground.m_uid) || _holds.ContainsKey(ground.m_uid))
+                        {
+                            continue; // taken, or claimed, by a container earlier in this call
+                        }
+                        if ((ground.GetPosition() - position).sqrMagnitude > radiusSqr)
+                        {
+                            continue;
+                        }
+                        if (known && !cached.Names.ContainsKey(_groundNames[i]) && !ContainerPrefs.Accepts(prefs, _groundNames[i], false))
+                        {
+                            continue; // held none of that type when last read, and nothing has written it since (and its own settings do not ask for it)
+                        }
+                        qualifies = true;
+                        if (!busy && !overBudget)
+                        {
+                            break;
+                        }
+                        _groundTruncated[i] = true; // a container that never got its look wanted it, maybe
                     }
-                    _groundTruncated[i] = true; // a container that never got its look wanted it, maybe
+                    if (!qualifies || busy || overBudget)
+                    {
+                        continue;
+                    }
+                    _visitedThisPass.Add(containerZdo.m_uid);
+                    ProcessContainer(containerZdo);
+                    processed++;
                 }
-                if (!qualifies || busy || overBudget)
-                {
-                    continue;
-                }
-                _visitedThisPass.Add(containerZdo.m_uid);
-                ProcessContainer(containerZdo);
-                processed++;
             }
             _nearRotation += processed; // a room the cap cut short is finished over the next passes, not re-started
 
@@ -424,7 +449,8 @@ namespace Wonderland.Subsystems.ItemFlow
         private static bool IsCandidateGroundItem(ZDO zdo, float now, out string itemName)
         {
             int prefabHash = zdo.GetPrefab();
-            if (!_itemNameByPrefab.TryGetValue(prefabHash, out itemName) || _destroyedThisBatch.Contains(zdo.m_uid) || _holds.ContainsKey(zdo.m_uid))
+            if (!_itemNameByPrefab.TryGetValue(prefabHash, out itemName) || _destroyedThisBatch.Contains(zdo.m_uid) || _holds.ContainsKey(zdo.m_uid)
+                || CompanionVacuum.IsPending(zdo.m_uid))
             {
                 return false;
             }
@@ -474,6 +500,23 @@ namespace Wonderland.Subsystems.ItemFlow
                 return false;
             }
             return !cached.Names.TryGetValue(sharedName, out int held) || held <= count;
+        }
+
+        /// <summary>The per-revision contents the names cache holds for this container (shared item name -> count), or null when it has
+        /// none or the container was written since. Read-only for the caller; lets a statistics pass count a chest without loading it.</summary>
+        public static IReadOnlyDictionary<string, int>? TryGetCachedItemCounts(ZDO containerZdo)
+        {
+            if (_containerNames.TryGetValue(containerZdo.m_uid, out ContainerNames cached) && cached.Revision == containerZdo.DataRevision)
+            {
+                return cached.Names;
+            }
+            return null;
+        }
+
+        /// <summary>The prefab name of an item type by its shared name ("$item_wood" -> "Wood"), or null when no loose-item prefab has that shared name.</summary>
+        public static string? PrefabNameForSharedName(string sharedName)
+        {
+            return _prefabBySharedName.TryGetValue(sharedName, out string? name) ? name : null;
         }
 
         /// <summary>Records what the container holds at its current DataRevision (called after its load, or
@@ -581,6 +624,13 @@ namespace Wonderland.Subsystems.ItemFlow
             {
                 return;
             }
+            // World-spawned containers (tombstones, dungeon and treasure chests, cargo crates) are never Wonderland's (1.12.4). A tombstone is sized to its
+            // owner's bag (Inventory.MoveInventoryToGrave), so on a server with bigger bags or stacks the overflow guard
+            // below read a full grave as an overfull chest and moved its contents into the ItemCache (New Dawn, 28 Nov).
+            if (!ContainerRows.IsPlayerBuilt(prefab))
+            {
+                return;
+            }
             string prefabName = prefab.name;
             if (IsContainerExcluded(prefabName))
             {
@@ -623,7 +673,9 @@ namespace Wonderland.Subsystems.ItemFlow
                     Commit(containerZdo, inventory, rowsEligible, vanillaHeight, height);
                 }
 
-                if (inventory.NrOfItems() > 0)
+                // Match-required needs an item inside; an Alice player's filter chest or sink (ContainerPrefs) may take
+                // into an empty chest too. Without any stored settings this is exactly the old test.
+                if (inventory.NrOfItems() > 0 || ContainerPrefs.CanReceiveWhenEmpty(containerZdo.m_uid))
                 {
                     vacuumed = VacuumGroundItemsInto(containerZdo, inventory, prefabHash);
                     changed |= vacuumed;
@@ -655,6 +707,7 @@ namespace Wonderland.Subsystems.ItemFlow
                 }
                 _pendingGroundDestroy.Clear();
                 _stacksMoved = movedBefore;
+                CompanionVacuum.DiscardMoved();
                 WarnVacuumRateLimited($"[Vacuum] {prefabName} at {containerZdo.GetPosition()} skipped this pass: {ex.GetType().Name}: {ex.Message}");
                 return;
             }
@@ -662,6 +715,7 @@ namespace Wonderland.Subsystems.ItemFlow
             // The ground copies go the moment the chest is committed; the splash comes after, so a hiccup in
             // the effect can never leave a stack both in the chest and on the ground.
             FlushPendingGroundDestroy();
+            CompanionVacuum.CommitMoved();
 
             if (vacuumed && _effectsThisFrame.Add(containerZdo.m_uid))
             {
@@ -786,7 +840,7 @@ namespace Wonderland.Subsystems.ItemFlow
         // === The settle step (0.8.4) ===
         //
         // A stack a client owns is never moved in the pass that finds it. Vanilla's pickup is entirely
-        // client-side: Humanoid.Pickup (1.0.12 server decompile 7397-7455) adds the stack to the inventory
+        // client-side: Humanoid.Pickup adds the stack to the inventory
         // and only then ZNetScene.Destroy -> ZDOMan.DestroyZDO sends the ZDO's destruction; the server
         // learns of a pickup one trip late and cannot veto it. If the server moved the same stack into a
         // chest inside that trip - a couple of hundred milliseconds either side of the pickup - the player
@@ -819,7 +873,14 @@ namespace Wonderland.Subsystems.ItemFlow
         /// <summary>Match-required: only tops up an item type the container already holds at least one of.</summary>
         private static bool VacuumGroundItemsInto(ZDO containerZdo, Inventory inventory, int containerPrefabHash)
         {
-            float radius = WonderlandConfig.VacuumRadius?.Value ?? 10f;
+            // An Alice player's per-chest settings (ContainerPrefs). Null - the answer for every chest nobody
+            // configured, and for every chest while the Alice link is off - is exactly the old behaviour.
+            ContainerPrefsData? prefs = ContainerPrefs.TryGet(containerZdo.m_uid);
+            if (prefs != null && !prefs.Vacuum)
+            {
+                return false; // vacuum switched off for this chest
+            }
+            float radius = ContainerPrefs.EffectiveRadius(prefs, WonderlandConfig.VacuumRadius?.Value ?? 10f);
             List<ZDO> nearby = ZdoSpatialQuery.FindNear(containerZdo.GetPosition(), radius);
             bool changed = false;
             float now = Time.time;
@@ -875,9 +936,13 @@ namespace Wonderland.Subsystems.ItemFlow
                 }
 
                 ItemDrop.ItemData existing = inventory.GetItem(groundItem.m_shared.m_name, -1, isPrefabName: false);
-                if (existing == null)
+                if (!ContainerPrefs.Accepts(prefs, groundItem.m_shared.m_name, existing != null))
                 {
-                    continue; // match-required
+                    continue; // match-required, or this chest's own filter / sink rule
+                }
+                if (existing == null && prefs != null && prefs.Mode == ChestVacuumMode.CatchAll && SinkShouldWait(groundZdo, containerZdo, nearby, groundItem.m_shared.m_name))
+                {
+                    continue; // a sink ranks below every matching chest in reach
                 }
 
                 int stackOnGround = groundItem.m_stack;
@@ -930,9 +995,63 @@ namespace Wonderland.Subsystems.ItemFlow
                 _pendingGroundDestroy.Add(groundZdo);
                 _recentlyMoved[groundZdo.m_uid] = new MovedStack(containerZdo.m_uid, itemName, stackOnGround, now);
                 ItemLedger.RecordTransfer(VacuumTag, groundItem.m_shared.m_name, stackOnGround);
+                CompanionVacuum.StageMoved(containerZdo, itemName, stackOnGround); // an Alice player's toast, sent only once the chest write below succeeded
             }
 
             return changed;
+        }
+
+        /// <summary>A sink (a CatchAll chest, ContainerPrefs) ranks below every matching chest: it leaves a stack
+        /// alone while another chest in reach is KNOWN to want it - its settings list the item (filter mode), or
+        /// its contents at their current DataRevision include the type (the names cache) - and has not been
+        /// found full for that type within the last minute. A chest whose contents are not known (never loaded,
+        /// or written since) does not make the sink wait: the cost of a wrong guess is an item in the sink instead
+        /// of the matching chest, never a lost item, and the sink waiting on an unknown chest forever would be worse.
+        /// A busy matching chest still makes the sink wait (someone is using it; it is free again in seconds).</summary>
+        private static bool SinkShouldWait(ZDO ground, ZDO sink, List<ZDO> nearby, string itemName)
+        {
+            float adminRadius = WonderlandConfig.VacuumRadius?.Value ?? 10f;
+            Vector3 at = ground.GetPosition();
+            for (int i = 0; i < nearby.Count; i++)
+            {
+                ZDO other = nearby[i];
+                if (other == null || !other.IsValid() || other.m_uid == sink.m_uid || !_containerPrefabHashes.Contains(other.GetPrefab()))
+                {
+                    continue;
+                }
+                ContainerPrefsData? p = ContainerPrefs.TryGet(other.m_uid);
+                if (p != null && (!p.Vacuum || p.Mode == ChestVacuumMode.CatchAll))
+                {
+                    continue; // switched off, or another sink
+                }
+                float reach = ContainerPrefs.EffectiveRadius(p, adminRadius);
+                if ((other.GetPosition() - at).sqrMagnitude > reach * reach)
+                {
+                    continue;
+                }
+                bool wants;
+                if (p != null && p.Mode == ChestVacuumMode.Filter)
+                {
+                    wants = p.FilterContains(itemName);
+                }
+                else
+                {
+                    wants = _containerNames.TryGetValue(other.m_uid, out ContainerNames cached)
+                        && cached.Revision == other.DataRevision
+                        && cached.Names.ContainsKey(itemName);
+                }
+                if (!wants || _fullLogged.Contains((other.m_uid, itemName)))
+                {
+                    continue;
+                }
+                GameObject otherPrefab = ZNetScene.instance != null ? ZNetScene.instance.GetPrefab(other.GetPrefab()) : null;
+                if (otherPrefab != null && IsContainerExcluded(otherPrefab.name))
+                {
+                    continue;
+                }
+                return true;
+            }
+            return false;
         }
 
         /// <summary>A full chest beside a pile used to say so for every stack, every pass. Once per chest and
@@ -972,6 +1091,13 @@ namespace Wonderland.Subsystems.ItemFlow
             {
                 return false; // a player is picking it up right now
             }
+            if (CompanionVacuum.IsPending(uid))
+            {
+                // An Alice hand-over offer is open for this stack (Subsystems/Companion/CompanionVacuum): one path per
+                // stack, so the claim waits until the offer has ended one way or the other.
+                _movingThisPass.Add(uid);
+                return false;
+            }
             if (ours)
             {
                 // Server-owned means no client can be mid-pickup - once the server's ownership is older than
@@ -988,6 +1114,15 @@ namespace Wonderland.Subsystems.ItemFlow
             }
 
             long previousOwner = groundZdo.GetOwner();
+
+            // The owner is an Alice player whose game can hand the stack over itself (owner-originated, so its last
+            // word is the final packet and there is no settle hold). An offer is only a faster way to the same
+            // move: when none is made, or it ends without a proven release, this method claims as it always did.
+            if (previousOwner != 0L && CompanionVacuum.TryOffer(groundZdo, containerZdo, previousOwner))
+            {
+                _movingThisPass.Add(uid);
+                return false;
+            }
 
             // At-rest gate: a stack its client still reports moving is left to land first. Claiming it now
             // would pin it on every screen at the server's last-known position - a jump backwards on the
@@ -1139,6 +1274,10 @@ namespace Wonderland.Subsystems.ItemFlow
         /// the hold is stale, so an entry can never wedge an item.</summary>
         public static bool ShouldBlockOwnerChange(ZDO zdo, long targetUid)
         {
+            if (zdo != null && targetUid != ZDOMan.GetSessionID() && CompanionVacuum.ShouldHold(zdo, targetUid))
+            {
+                return true; // an Alice player just released this stack to the server: nothing may hand it on before the move below
+            }
             if (zdo == null || (_holds.Count == 0 && _destroyedThisBatch.Count == 0) || targetUid == ZDOMan.GetSessionID())
             {
                 return false;
@@ -1155,6 +1294,94 @@ namespace Wonderland.Subsystems.ItemFlow
             }
             return !WaterBuoyancyEngine.HasPickupGrace(zdo.m_uid);
         }
+
+        /// <summary>Alice's owner-originated hand-over, the end of it (CompanionVacuum): each stack's owner released it
+        /// to the server and the server's own copy proves it. The stack is registered as a hold that has already
+        /// matured, and the chest it was offered for is processed at once, so it moves in the frame the proof was
+        /// seen - the existing TryTakeOwnership sees a matured hold on a server-owned stack and moves it, the existing
+        /// chest-first-then-destroy order applies, and LatePickupPatch stays the backstop. A chest that cannot take it
+        /// any more (full, opened, destroyed, excluded meanwhile) leaves the stack held after its look, and the
+        /// existing ReleaseHold hands it to the nearest player: nothing is ever left frozen.</summary>
+        public static void AcceptReleases(List<KeyValuePair<ZDO, ZDOID>> released)
+        {
+            if (ZDOMan.instance == null || released.Count == 0)
+            {
+                return;
+            }
+            float now = Time.time;
+            bool enabled = WonderlandConfig.VacuumEnabled?.Value == true;
+            List<ZDOID> chests = new List<ZDOID>();
+            for (int i = 0; i < released.Count; i++)
+            {
+                ZDO ground = released[i].Key;
+                if (ground == null || !ground.IsValid())
+                {
+                    continue;
+                }
+                if (!enabled)
+                {
+                    HandBack(ground); // switched off between the offer and the proof: back to a player untouched
+                    continue;
+                }
+                _holds[ground.m_uid] = new GroundHold(now, released[i].Value);
+                if (!chests.Contains(released[i].Value))
+                {
+                    chests.Add(released[i].Value);
+                }
+            }
+            for (int i = 0; i < chests.Count; i++)
+            {
+                ZDO chest = ZDOMan.instance.GetZDO(chests[i]);
+                if (chest != null && chest.IsValid())
+                {
+                    ProcessContainer(chest);
+                }
+            }
+            for (int i = 0; i < released.Count; i++)
+            {
+                ZDO ground = released[i].Key;
+                if (ground == null)
+                {
+                    continue;
+                }
+                if (_destroyedThisBatch.Contains(ground.m_uid))
+                {
+                    CompanionVacuum.NoteReleaseMoved(); // a hand-over that really ended in the chest (BarrkBOT counter, harness)
+                    if (_recentlyMoved.TryGetValue(ground.m_uid, out MovedStack moved))
+                    {
+                        WonderlandDebug.LogInfo($"[Alice] hand-over ended in the chest: {moved.Stack}x {moved.ItemName} (stack {ground.m_uid}) is in chest {moved.Container}.");
+                    }
+                }
+                else if (ground.IsValid() && _holds.ContainsKey(ground.m_uid))
+                {
+                    ReleaseHold(ground.m_uid, ground, now);
+                }
+            }
+        }
+
+        /// <summary>An Alice player's game named a fresh drop (VacuumNudge): look at the containers around it right
+        /// now, in a pass of its own like the one that follows an auto-harvest sweep. Every rule of the ordinary
+        /// pass still decides what moves.</summary>
+        public static void NudgeAround(Vector3 position)
+        {
+            if (_containerSweep == null || WonderlandConfig.VacuumEnabled?.Value != true)
+            {
+                return;
+            }
+            BeginVacuumPass();
+            VacuumAround(position, NudgeReach, WonderlandConfig.VacuumRadius?.Value ?? 10f);
+        }
+
+        private const float NudgeReach = 3f;
+
+        /// <summary>True for a prefab that is a loose item (the set the vacuum judges ground ZDOs by).</summary>
+        public static bool IsGroundItemPrefab(int prefabHash)
+        {
+            return _itemDropPrefabHashes.Contains(prefabHash);
+        }
+
+        /// <summary>A ground ZDO the vacuum would never take because it is part of the world (a placed feast, a hatching egg).</summary>
+        public static bool IsPlacedItem(ZDO zdo) => IsPlacedOrHatching(zdo);
 
         /// <summary>True for a ground stack this frame's passes already moved into a container (its DestroyZDO
         /// is queued, not yet sent). HandlePickupRequest refuses to grant such a stack to a player.</summary>
@@ -1309,7 +1536,7 @@ namespace Wonderland.Subsystems.ItemFlow
 
         // === Auto-harvest ===
         //
-        // Trigger: the picking client's own broadcast. Pickable.RPC_Pick (1.0.12 server decompile 71024-71051)
+        // Trigger: the picking client's own broadcast. Pickable.RPC_Pick
         // drops the items on the owner's machine and then sends "RPC_SetPicked" true to Everybody; that is
         // routed through the server, whose ZRoutedRpc.HandleRoutedRPC (83646) drops it for lack of an
         // instance - after HarvestTriggerPatch's prefix has seen it. Until 0.8.2 the trigger was a per-frame

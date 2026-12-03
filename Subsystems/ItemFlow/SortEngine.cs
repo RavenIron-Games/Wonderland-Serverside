@@ -50,9 +50,9 @@ namespace Wonderland.Subsystems.ItemFlow
             }
             GameObject prefab = ZNetScene.instance.GetPrefab(zdo.GetPrefab());
             Container template = ContainerRegistry.ResolveTemplate(prefab);
-            if (template == null)
+            if (template == null || !ContainerRows.IsPlayerBuilt(prefab))
             {
-                return;
+                return; // World-spawned containers (tombstones, dungeon and treasure chests, cargo crates) are never Wonderland's (1.12.4)
             }
 
             if (prefab.GetComponent<Ship>() != null && ShipAttachment.IsSimulatedByClient(zdo))

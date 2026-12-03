@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using AliceLink;
 using UnityEngine;
 using Wonderland.Core;
 using Wonderland.Core.Data;
@@ -23,6 +24,12 @@ namespace Wonderland.Subsystems.ItemFlow
     /// is only ever loaded with the wood types listed in KilnWoodTypes, so fine wood, core wood and
     /// blackwood in a linked chest are not quietly turned into coal. Both only govern what this engine
     /// loads; a player feeding a station by hand is vanilla and untouched.
+    ///
+    /// Alice (the optional client companion, Subsystems/Companion) sees two more things here, both additive: the
+    /// fuel and ore supply of a station can be switched separately (SupplySwitch.FuelAllowed / OreAllowed gate the
+    /// two blocks below; a station nobody switched is fed exactly as before), and every visit leaves a one-word
+    /// note about what it decided (StationReason: fed, full, no source, owner busy...) that Alice words in the
+    /// player's language. The notes cost one dictionary write per visit and change nothing the engine does.
     ///
     /// How a fed unit reaches the station (0.8.0, after a live "the smelter ate my silver" report): the
     /// server NEVER takes ownership of a station. Up to 0.7.2 every feed did zdo.SetOwner(server) first,
@@ -92,6 +99,8 @@ namespace Wonderland.Subsystems.ItemFlow
         /// <summary>Prefab hash of every tracked station -> its own display name ("$piece_charcoalkiln"), for player toasts.</summary>
         private static readonly Dictionary<int, string> _stations = new Dictionary<int, string>();
         private static readonly HashSet<int> _kilns = new HashSet<int>();
+        private static readonly Dictionary<int, string> _stationPrefabNames = new Dictionary<int, string>();
+        private static readonly HashSet<int> _fireplaces = new HashSet<int>();
         private static HashSet<string> _kilnInputs;
         private static string _kilnInputsRaw;
         private static float _timer;
@@ -125,10 +134,108 @@ namespace Wonderland.Subsystems.ItemFlow
         private static readonly Dictionary<string, string?> _sharedNameByPrefab = new Dictionary<string, string?>();
         private static readonly List<ZDO> _nearBuffer = new List<ZDO>();
 
+        /// <summary>The last thing a visit decided about a station, for Alice's hover line.</summary>
+        private struct Note
+        {
+            public StationReason Reason;
+            public float At;
+        }
+
+        private const int NoteCap = 20000;
+        private static readonly Dictionary<ZDOID, Note> _notes = new Dictionary<ZDOID, Note>();
+
+        private static void Record(ZDOID station, StationReason reason)
+        {
+            if (_notes.Count >= NoteCap && !_notes.ContainsKey(station))
+            {
+                _notes.Clear(); // a world with 20000 stations has bigger problems; the notes refill within a few cycles
+            }
+            _notes[station] = new Note { Reason = reason, At = Time.realtimeSinceStartup };
+        }
+
+        /// <summary>For BarrkBOT: how the stations the supply visited within <paramref name="maxAgeSeconds"/> fared at their latest visit.
+        /// Counts of notes only (no ZDO is touched), so it costs a walk over a dictionary of at most NoteCap entries.</summary>
+        public static void Census(float maxAgeSeconds, out int visited, out int fed, out int waitingFuel, out int waitingInput)
+        {
+            visited = fed = waitingFuel = waitingInput = 0;
+            float now = Time.realtimeSinceStartup;
+            foreach (Note note in _notes.Values)
+            {
+                if (now - note.At > maxAgeSeconds)
+                {
+                    continue;
+                }
+                visited++;
+                switch (note.Reason)
+                {
+                    case StationReason.Fed:
+                        fed++;
+                        break;
+                    case StationReason.NoFuelSource:
+                        waitingFuel++;
+                        break;
+                    case StationReason.NoInputSource:
+                        waitingInput++;
+                        break;
+                }
+            }
+        }
+
+        /// <summary>True while the engine is running at all (section 1 switch on, world ready).</summary>
+        public static bool IsRunning => _fireplaceSweep != null && WonderlandConfig.ProductionSupplyEnabled?.Value == true;
+
+        /// <summary>The engine's last note about a station, and its age in seconds (0xFFFF = none since the
+        /// server started). Reason.Unknown when there is none.</summary>
+        public static StationReason LastReason(ZDOID station, out ushort ageSeconds)
+        {
+            if (_notes.TryGetValue(station, out Note note))
+            {
+                ageSeconds = (ushort)Mathf.Clamp(Mathf.RoundToInt(Time.realtimeSinceStartup - note.At), 0, ushort.MaxValue - 1);
+                return note.Reason;
+            }
+            ageSeconds = ushort.MaxValue;
+            return StationReason.Unknown;
+        }
+
+        /// <summary>What a ZDO is, if it is a tracked station: its kind and prefab name.</summary>
+        public static bool TryDescribeStation(ZDO zdo, out StationKind kind, out string prefabName)
+        {
+            int hash = zdo.GetPrefab();
+            if (_stationPrefabNames.TryGetValue(hash, out prefabName))
+            {
+                kind = _kilns.Contains(hash) ? StationKind.Kiln : _fireplaces.Contains(hash) ? StationKind.Fireplace : StationKind.Smelter;
+                return true;
+            }
+            kind = StationKind.Fireplace;
+            prefabName = "";
+            return false;
+        }
+
+        /// <summary>Tracked stations within a radius of a point, nearest first, at most <paramref name="max"/>.</summary>
+        public static List<ZDO> FindStations(Vector3 center, float radius, int max)
+        {
+            var found = new List<ZDO>();
+            foreach (ZDO zdo in ZdoSpatialQuery.FindNear(center, radius, _nearBuffer))
+            {
+                if (_stations.ContainsKey(zdo.GetPrefab()))
+                {
+                    found.Add(zdo);
+                }
+            }
+            found.Sort((a, b) => (a.GetPosition() - center).sqrMagnitude.CompareTo((b.GetPosition() - center).sqrMagnitude));
+            if (found.Count > max)
+            {
+                found.RemoveRange(max, found.Count - max);
+            }
+            return found;
+        }
+
         public static void Initialize()
         {
             _stations.Clear();
             _kilns.Clear();
+            _stationPrefabNames.Clear();
+            _fireplaces.Clear();
             var fireplaceNames = new List<string>();
             var smelterNames = new List<string>();
             var kilnNames = new List<string>();
@@ -146,12 +253,15 @@ namespace Wonderland.Subsystems.ItemFlow
                     {
                         fireplaceNames.Add(prefab.name);
                         _stations[hash] = string.IsNullOrEmpty(fireplace.m_name) ? prefab.name : fireplace.m_name;
+                        _stationPrefabNames[hash] = prefab.name;
+                        _fireplaces.Add(hash);
                     }
                     Smelter smelter = prefab.GetComponent<Smelter>();
                     if (smelter != null)
                     {
                         smelterNames.Add(prefab.name);
                         _stations[hash] = string.IsNullOrEmpty(smelter.m_name) ? prefab.name : smelter.m_name;
+                        _stationPrefabNames[hash] = prefab.name;
                         if (IsKiln(smelter))
                         {
                             _kilns.Add(hash);
@@ -305,6 +415,11 @@ namespace Wonderland.Subsystems.ItemFlow
             _skipLogged.Remove(id);
         }
 
+        private static void ForgetNote(ZDOID id)
+        {
+            _notes.Remove(id);
+        }
+
         /// <summary>Records this visit's OwnerRevision; true once that revision has held for SettleSeconds.</summary>
         private static bool Settled(ZDO zdo, out OwnershipSeen seen)
         {
@@ -373,6 +488,12 @@ namespace Wonderland.Subsystems.ItemFlow
                 if (ZDOMan.instance.GetZDO(id) == null) _scratchIds.Add(id);
             }
             foreach (ZDOID id in _scratchIds) Forget(id);
+            _scratchIds.Clear();
+            foreach (ZDOID id in _notes.Keys)
+            {
+                if (ZDOMan.instance.GetZDO(id) == null) _scratchIds.Add(id);
+            }
+            foreach (ZDOID id in _scratchIds) ForgetNote(id);
         }
 
         /// <summary>The owner's position as the server knows it: the character ZDO (ZSyncTransform keeps it
@@ -410,6 +531,22 @@ namespace Wonderland.Subsystems.ItemFlow
                 return false;
             }
             return sd.IsClassic || ZoneSystem.instance == null || ZoneSystem.instance.ZonesWithinRadius(ownerZone, stationZone, near);
+        }
+
+        /// <summary>
+        /// Whether a connected peer's own game currently instantiates the zone around a position - the first
+        /// half of the "can this owner run an RPC on that ZDO" test ResolveDelivery makes (the owner-tick stamp
+        /// is the second half and only stations and fireplaces write one). False when the peer has no character
+        /// (dead, respawning) as well. Alice's OpenContainer uses it to tell "the owner can serve the vanilla
+        /// open" from "the owner is far away and the open will never be answered".
+        /// </summary>
+        public static bool PeerSimulates(ZNetPeer peer, Vector3 position)
+        {
+            if (peer == null || ZNet.instance == null || !TryGetOwnerPosition(peer, out Vector3 ownerPosition))
+            {
+                return false;
+            }
+            return OwnerInstantiates(peer, ZoneSystem.GetZone(ownerPosition), ZoneSystem.GetZone(position), out _);
         }
 
         /// <summary>
@@ -502,7 +639,8 @@ namespace Wonderland.Subsystems.ItemFlow
 
         private static void ProcessFireplace(ZDO zdo)
         {
-            if (!zdo.IsValid() || SupplySwitch.IsOff(zdo.m_uid))
+            // A fireplace only has fuel, so Enabled off and fuel off mean the same thing here.
+            if (!zdo.IsValid() || !SupplySwitch.FuelAllowed(zdo.m_uid))
             {
                 return;
             }
@@ -519,6 +657,7 @@ namespace Wonderland.Subsystems.ItemFlow
             Delivery delivery = ResolveDelivery(zdo, ZDOVars.s_lastTime, FireplaceTickFreshSeconds, out long ownerUid, out ZNetPeer ownerPeer, out bool refreshOwner);
             if (delivery == Delivery.Skip)
             {
+                Record(zdo.m_uid, StationReason.OwnerBusy);
                 return;
             }
 
@@ -527,14 +666,17 @@ namespace Wonderland.Subsystems.ItemFlow
             float fuel = zdo.GetFloat(ZDOVars.s_fuel);
             if (Mathf.CeilToInt(fuel) >= template.m_maxFuel)
             {
+                Record(zdo.m_uid, StationReason.Full);
                 return;
             }
 
             string fuelName = template.m_fuelItem.gameObject.name;
             if (!TryConsumeOne(zdo.GetPosition(), fuelName))
             {
+                Record(zdo.m_uid, StationReason.NoFuelSource);
                 return;
             }
+            Record(zdo.m_uid, StationReason.Fed);
 
             float after = Mathf.Clamp(Mathf.Clamp(fuel, 0f, template.m_maxFuel) + 1f, 0f, template.m_maxFuel);
             if (delivery == Delivery.OwnerRpc)
@@ -555,6 +697,13 @@ namespace Wonderland.Subsystems.ItemFlow
             {
                 return;
             }
+            bool fuelOn = SupplySwitch.FuelAllowed(zdo.m_uid);
+            bool oreOn = SupplySwitch.OreAllowed(zdo.m_uid);
+            if (!fuelOn && !oreOn)
+            {
+                Record(zdo.m_uid, StationReason.Off); // on, but both halves switched off by an Alice player
+                return;
+            }
             BeginVisit();
             GameObject prefab = ZNetScene.instance.GetPrefab(zdo.GetPrefab());
             Smelter template = prefab != null ? prefab.GetComponent<Smelter>() : null;
@@ -566,18 +715,29 @@ namespace Wonderland.Subsystems.ItemFlow
             Delivery delivery = ResolveDelivery(zdo, ZDOVars.s_startTime, SmelterTickFreshSeconds, out long ownerUid, out ZNetPeer ownerPeer, out bool refreshOwner);
             if (delivery == Delivery.Skip)
             {
+                Record(zdo.m_uid, StationReason.OwnerBusy);
                 return;
             }
 
-            if (template.m_fuelItem != null && template.m_maxFuel > 0)
+            // What this visit found, for the one-word note Alice shows (see Record). Nothing below depends on it.
+            bool fed = false;
+            bool fuelNoSource = false;
+            bool oreNoSource = false;
+            bool kilnBlocked = false;
+
+            if (fuelOn && template.m_fuelItem != null && template.m_maxFuel > 0)
             {
                 // Same headroom test as Smelter.OnAddFuel ("$msg_itsfull" above m_maxFuel - 1): a whole unit is
                 // taken from the chest, so only feed when a whole unit fits. The old "< m_maxFuel - 0.01" test
                 // spent a full coal on a fractional top-up on nearly every visit of a burning smelter.
                 float fuel = zdo.GetFloat(ZDOVars.s_fuel);
                 string fuelName = template.m_fuelItem.gameObject.name;
-                if (fuel <= template.m_maxFuel - 1f && TryConsumeOne(zdo.GetPosition(), fuelName))
+                bool fuelNeeded = fuel <= template.m_maxFuel - 1f;
+                bool fuelTaken = fuelNeeded && TryConsumeOne(zdo.GetPosition(), fuelName);
+                fuelNoSource = fuelNeeded && !fuelTaken;
+                if (fuelTaken)
                 {
+                    fed = true;
                     if (delivery == Delivery.OwnerRpc)
                     {
                         ZRoutedRpc.instance.InvokeRoutedRPC(ownerUid, zdo.m_uid, "RPC_AddFuel");
@@ -591,12 +751,15 @@ namespace Wonderland.Subsystems.ItemFlow
                 }
             }
 
-            if (template.m_maxOre > 0 && template.m_conversion.Count > 0)
+            if (oreOn && template.m_maxOre > 0 && template.m_conversion.Count > 0)
             {
                 int queued = zdo.GetInt(ZDOVars.s_queued);
                 if (queued < template.m_maxOre)
                 {
                     HashSet<string> kilnFilter = _kilns.Contains(zdo.GetPrefab()) ? KilnInputs() : null;
+                    bool oreFed = false;
+                    bool anyCandidate = false;
+                    bool anyFiltered = false;
                     foreach (Smelter.ItemConversion conversion in template.m_conversion)
                     {
                         if (conversion.m_from == null)
@@ -606,10 +769,14 @@ namespace Wonderland.Subsystems.ItemFlow
                         string input = conversion.m_from.gameObject.name;
                         if (kilnFilter != null && kilnFilter.Count > 0 && !kilnFilter.Contains(input))
                         {
+                            anyFiltered = true;
                             continue;
                         }
+                        anyCandidate = true;
                         if (TryConsumeOne(zdo.GetPosition(), input))
                         {
+                            oreFed = true;
+                            fed = true;
                             if (delivery == Delivery.OwnerRpc)
                             {
                                 // Smelter.RPC_AddOre(long sender, string name, bool cheated) - registered
@@ -629,8 +796,21 @@ namespace Wonderland.Subsystems.ItemFlow
                             break;
                         }
                     }
+                    if (!oreFed)
+                    {
+                        oreNoSource = anyCandidate;
+                        kilnBlocked = !anyCandidate && anyFiltered;
+                    }
                 }
             }
+
+            // Most useful word first: something went in; else what is missing for the fuel (it burns the
+            // longest without), then the material; else the kiln's wood filter; else nothing was needed.
+            Record(zdo.m_uid, fed ? StationReason.Fed
+                : fuelNoSource ? StationReason.NoFuelSource
+                : oreNoSource ? StationReason.NoInputSource
+                : kilnBlocked ? StationReason.KilnFilter
+                : StationReason.Full);
         }
 
         /// <summary>One verbose line per feed with everything a "where did my ore go" report needs: station,
@@ -681,9 +861,9 @@ namespace Wonderland.Subsystems.ItemFlow
                     }
                     GameObject prefab = ZNetScene.instance.GetPrefab(zdo.GetPrefab());
                     Container template = ContainerRegistry.ResolveTemplate(prefab);
-                    if (template == null)
+                    if (template == null || !ContainerRows.IsPlayerBuilt(prefab))
                     {
-                        continue;
+                        continue; // World-spawned containers (tombstones, dungeon and treasure chests, cargo crates) are never Wonderland's (1.12.4): a smelter never feeds from someone's tombstone
                     }
                     _visitContainers.Add(new VisitContainer { Zdo = zdo, Prefab = prefab, Template = template, IsShip = prefab.GetComponent<Ship>() != null });
                 }

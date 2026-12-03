@@ -36,7 +36,7 @@ namespace Wonderland.Subsystems.Security
 
         public static void OnUpdate(float dt)
         {
-            if (_sweep == null || WonderlandConfig.ItemIntegritySweepEnabled?.Value != true)
+            if (_sweep == null || WonderlandConfig.ItemIntegritySweepEnabled?.Value != true || !GuardVersionGate.Allowed)
             {
                 return;
             }
@@ -69,6 +69,16 @@ namespace Wonderland.Subsystems.Security
             GameObject prefab = ZNetScene.instance.GetPrefab(zdo.GetPrefab());
             Container template = ContainerRegistry.ResolveTemplate(prefab);
             if (template == null)
+            {
+                return;
+            }
+
+            // Player-built containers and ship holds only (1.12.8). A container the game placed - treasure and dungeon
+            // chests, tombstones, cargo crates - holds the game's own loot, filled when its zone first loads: judged against
+            // the world's boss ceiling, a pre-Elder world lost the iron arrows and iron scrap in every sunken crypt and swamp
+            // chest a player came near (Scoop of Vanilla, 29-30 Nov). The vacuum, sort, production and Alice already skip
+            // these the same way. Not resolved yet (ObjectDB not loaded) = skip too: nothing is removed on a guess.
+            if (!ContainerRows.IsPlayerBuilt(prefab))
             {
                 return;
             }

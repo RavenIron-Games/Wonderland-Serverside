@@ -51,7 +51,7 @@ namespace Wonderland.Subsystems.Security
     /// is; ProgressionItemExemptions (Prefab, or Prefab:Tier) pins any item over the derivation and is
     /// hot-reloaded.
     ///
-    /// Everything read here was checked against the 1.0.15 server decompile: Recipe (m_item, m_enabled,
+    /// Everything read here was checked against the vanilla server decompile: Recipe (m_item, m_enabled,
     /// m_craftingStation, m_requireOnlyOneIngredient, m_resources), Piece.Requirement (m_resItem,
     /// m_upgraderResource), Smelter/CookingStation/Fermenter.ItemConversion (m_from, m_to),
     /// ObjectDB.m_items/m_recipes, ZoneSystem.GetGlobalKey(GlobalKeys). Quality: 1.0's upgrader stations
@@ -107,7 +107,7 @@ namespace Wonderland.Subsystems.Security
         /// chain does not depend on the blast furnace's floor alone.</summary>
         private static readonly Dictionary<string, (ItemTier Tier, string Why)> SeedItems = new Dictionary<string, (ItemTier, string)>(StringComparer.OrdinalIgnoreCase)
         {
-            // Every name below was read out of the 1.0.15 asset bundle's ObjectDB (2026-09-20), not guessed.
+            // Every name below was read out of the 1.0 asset bundle's ObjectDB (2026-09-20), not guessed.
             { "CryptKey", (ItemTier.Swamp, "The Elder's drop") },
             { "TrophyTheElder", (ItemTier.Swamp, "The Elder's trophy") },
             { "IronScrap", (ItemTier.Swamp, "only found in sunken crypts, behind the swamp key") },
@@ -514,7 +514,7 @@ namespace Wonderland.Subsystems.Security
                 _recipeCount++;
                 // Upgrader-eligible: the requirement flag, or one of the Forge of Potential's idols
                 // (Upgrader0..7Armor / Upgrader0..7Weapon - amount 1, perLevel 0, recover 0 in 271 of the 429
-                // enabled 1.0.15 recipes) among the resources. Either reading errs toward not flagging.
+                // enabled recipes) among the resources. Either reading errs toward not flagging.
                 Piece.Requirement[] resources = recipe.m_resources;
                 for (int i = 0; resources != null && i < resources.Length; i++)
                 {
@@ -925,7 +925,7 @@ namespace Wonderland.Subsystems.Security
                     sb.Append(' ').Append(floor.Key).Append('=').Append(floor.Value);
                 }
                 sb.AppendLine();
-                sb.AppendLine("# Name floors (crafted items and stations only): DeepNorth, Ashlands. Seeds and floors verified against the 1.0.15 asset bundle (2026-09-20).");
+                sb.AppendLine("# Name floors (crafted items and stations only): DeepNorth, Ashlands. Seeds and floors verified against the 1.0 asset bundle (2026-09-20).");
                 sb.Append("# Ledger now: ").Append(GetEffectiveMaxTier()).Append(" (MaxAllowedTier = ").Append(WonderlandConfig.MaxAllowedTier?.Value ?? "Auto").AppendLine(")");
                 sb.AppendLine("# Pin or free any item with ProgressionItemExemptions in wubarrk.wonderland.cfg: Prefab (unrestricted) or Prefab:Tier - hot-reloaded, no restart.");
                 sb.Append("# Counts: ").AppendLine(summary.ToString());

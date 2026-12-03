@@ -13,8 +13,8 @@ namespace Wonderland.Subsystems.WorldGovernor
     /// Destroying a freshly-registered hostile creature's ZDO right there is the server-side equivalent
     /// of "this never spawned", without ever intercepting the spawn decision itself.
     ///
-    /// Two hooks, not one, because of the order RPC_ZDOData does things (read straight from the 1.0.7
-    /// server decompile): for an unknown ZDOID it calls the private CreateNewZDO(ZDOID, Vector3, int)
+    /// Two hooks, not one, because of the order RPC_ZDOData does things (read straight from vanilla
+    /// ZDOMan.RPC_ZDOData): for an unknown ZDOID it calls the private CreateNewZDO(ZDOID, Vector3, int)
     /// overload with prefabHash 0, and only afterwards sets the owner, the position, and finally calls
     /// zdo.Deserialize(pkg) - which is where the prefab hash actually arrives. A postfix on CreateNewZDO
     /// alone therefore always sees GetPrefab() == 0 and can never act (the first version of this file had
@@ -67,24 +67,38 @@ namespace Wonderland.Subsystems.WorldGovernor
             Evaluate(__instance);
         }
 
+        /// <summary>
+        /// The second path. The network hooks above only see creatures a CLIENT spawned and sent up.
+        /// When the server itself runs a zone's SpawnSystem (NoodlesMcDoodles ServerRunsWorld, or any
+        /// mod that hands spawning to the server), the creature is instantiated locally and its ZDO is
+        /// made through the public CreateNewZDO(Vector3, int) with a real prefab hash, so the network
+        /// hooks never fire. SpawnSystem.Spawn is the one place every ambient and raid spawn goes
+        /// through on whichever machine runs it (vanilla UpdateSpawnList -> Spawn), so a prefix here
+        /// stops the creature before it exists, with the same rules. On a machine that never runs a
+        /// SpawnSystem this simply never fires.
+        /// </summary>
+        [HarmonyPatch(typeof(SpawnSystem), "Spawn")]
+        [HarmonyPrefix]
+        public static bool Prefix_SpawnSystemSpawn(SpawnSystem.SpawnData critter, Vector3 spawnPoint)
+        {
+            if (critter?.m_prefab == null || !ShouldBlock(critter.m_prefab.name, spawnPoint))
+            {
+                return true;
+            }
+            WonderlandDebug.LogInfo($"[SpawnGovernor] stopped '{critter.m_prefab.name}' spawning at {spawnPoint} (server-run spawner) - blocked nighttime tier in a blocked biome.");
+            BarrkBot.BarrkBotStats.OnSpawnCulled();
+            return false;
+        }
+
         private static void Evaluate(ZDO zdo)
         {
-            if (WonderlandConfig.NightSpawnBlockEnabled?.Value != true || ZNetScene.instance == null || ZDOMan.instance == null)
-            {
-                return;
-            }
-            if (!EnvMan.IsNight())
+            if (ZNetScene.instance == null || ZDOMan.instance == null)
             {
                 return;
             }
 
             GameObject prefab = ZNetScene.instance.GetPrefab(zdo.GetPrefab());
-            if (prefab == null || !IsBlockedCreature(prefab.name))
-            {
-                return;
-            }
-
-            if (WorldGenerator.instance == null || !IsBiomeBlocked(WorldGenerator.instance.GetBiome(zdo.GetPosition())))
+            if (prefab == null || !ShouldBlock(prefab.name, zdo.GetPosition()))
             {
                 return;
             }
@@ -95,30 +109,105 @@ namespace Wonderland.Subsystems.WorldGovernor
             ZDOMan.instance.DestroyZDO(zdo);
         }
 
-        private static bool IsBiomeBlocked(Heightmap.Biome biome)
+        /// <summary>The one rule both paths share: enabled, night, a listed creature, in a biome that entry covers.</summary>
+        internal static bool ShouldBlock(string prefabName, Vector3 position)
         {
-            string list = WonderlandConfig.NightSpawnBlockedBiomes?.Value ?? "";
-            foreach (string entry in list.Split(','))
+            if (WonderlandConfig.NightSpawnBlockEnabled?.Value != true || !EnvMan.IsNight() || WorldGenerator.instance == null)
             {
-                if (System.Enum.TryParse(entry.Trim(), true, out Heightmap.Biome parsed) && parsed == biome)
-                {
-                    return true;
-                }
+                return false;
             }
-            return false;
+            if (!CurrentRules().Creatures.TryGetValue(prefabName, out Heightmap.Biome blockedIn))
+            {
+                return false;
+            }
+            return (blockedIn & WorldGenerator.instance.GetBiome(position)) != 0;
         }
 
-        private static bool IsBlockedCreature(string prefabName)
+        /// <summary>
+        /// Parsed creature list. An entry is either a bare prefab name (blocked in every biome of
+        /// NightSpawnBlockedBiomes) or "Prefab:Biome|Biome" (blocked only in the biomes named after the
+        /// colon, whatever the shared list says). The scoped form exists because one shared biome list
+        /// cannot express "Fulings out of the Meadows but still at home in the Plains": the Plains is on
+        /// the shared list for the Seekers, Charred and Fenrings. Re-parsed only when either string changes.
+        /// </summary>
+        private sealed class Rules
         {
-            string list = WonderlandConfig.NightSpawnBlockedCreatures?.Value ?? "";
-            foreach (string entry in list.Split(','))
+            public string CreatureSource = "";
+            public string BiomeSource = "";
+            public Heightmap.Biome DefaultBiomes;
+            public readonly Dictionary<string, Heightmap.Biome> Creatures = new Dictionary<string, Heightmap.Biome>(System.StringComparer.OrdinalIgnoreCase);
+        }
+
+        private static Rules _rules = new Rules { CreatureSource = "\0", BiomeSource = "\0" };
+
+        private static Rules CurrentRules()
+        {
+            string creatures = WonderlandConfig.NightSpawnBlockedCreatures?.Value ?? "";
+            string biomes = WonderlandConfig.NightSpawnBlockedBiomes?.Value ?? "";
+            Rules current = _rules;
+            if (current.CreatureSource == creatures && current.BiomeSource == biomes)
             {
-                if (string.Equals(entry.Trim(), prefabName, System.StringComparison.OrdinalIgnoreCase))
+                return current;
+            }
+            Rules parsed = Parse(creatures, biomes);
+            _rules = parsed;
+            return parsed;
+        }
+
+        internal static Heightmap.Biome ParseBiomes(string list, char separator)
+        {
+            Heightmap.Biome result = Heightmap.Biome.None;
+            foreach (string entry in list.Split(separator))
+            {
+                string name = entry.Trim();
+                if (name.Length > 0 && System.Enum.TryParse(name, true, out Heightmap.Biome parsed))
                 {
-                    return true;
+                    result |= parsed;
+                }
+                else if (name.Length > 0)
+                {
+                    WonderlandDebug.LogWarning($"[SpawnGovernor] '{name}' is not a biome name - ignored. Use: Meadows, BlackForest, Swamp, Mountain, Plains, Mistlands, AshLands, DeepNorth, Ocean.");
                 }
             }
-            return false;
+            return result;
+        }
+
+        private static Rules Parse(string creatures, string biomes)
+        {
+            var rules = new Rules
+            {
+                CreatureSource = creatures,
+                BiomeSource = biomes,
+                DefaultBiomes = ParseBiomes(biomes, ','),
+            };
+            foreach (string raw in creatures.Split(','))
+            {
+                string entry = raw.Trim();
+                if (entry.Length == 0)
+                {
+                    continue;
+                }
+                Heightmap.Biome scope = rules.DefaultBiomes;
+                int colon = entry.IndexOf(':');
+                if (colon >= 0)
+                {
+                    scope = ParseBiomes(entry.Substring(colon + 1), '|');
+                    entry = entry.Substring(0, colon).Trim();
+                    if (scope == Heightmap.Biome.None)
+                    {
+                        WonderlandDebug.LogWarning($"[SpawnGovernor] '{raw.Trim()}' names no valid biome after ':' - entry ignored.");
+                        continue;
+                    }
+                }
+                if (entry.Length == 0)
+                {
+                    continue;
+                }
+                // Stored resolved: a bare entry holds the shared biomes, a scoped one its own. A creature
+                // listed twice is blocked in the union of both.
+                rules.Creatures[entry] = rules.Creatures.TryGetValue(entry, out Heightmap.Biome existing) ? existing | scope : scope;
+            }
+            return rules;
         }
     }
 }

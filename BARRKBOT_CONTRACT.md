@@ -9,6 +9,16 @@ that has no way to find out. The general contract is `libs-Tools/IMPLEMENTATIONS
 | :--- | :--- | :--- |
 | `BepInEx/config/Wonderland/barrkbot_wonderland.json` | `Subsystems/BarrkBot/BarrkBotExport.cs`, every `BarrkBotWriteSeconds` (60) | this server's live state, per-player rows, and lifetime automation counters |
 
+Three more files exist **only when their switch in `17 - BarrkBOT Export` is on (all default off)**; each is deleted when switched off, and
+none carries `online`, a roster or a copy of any field of another (one fact, one file - BarrkBOT 6.1.20 keys liveness on the main file's
+`server.online`):
+
+| Path | Switch | Written by | What it is |
+| :--- | :--- | :--- | :--- |
+| `BepInEx/config/Wonderland/barrkbot_wonderland_activity.json` | `BarrkBotActivityExport` | `Subsystems/BarrkBot/BarrkBotActivity.cs` | per-player activity the SERVER measures for everyone (distance, sailing, biomes, boss fights, chest materials, client) |
+| `BepInEx/config/Wonderland/barrkbot_wonderland_base.json` | `BarrkBotBaseExport` | `Subsystems/BarrkBot/BarrkBotBase.cs` | the world: chest stock snapshot, station feeding census, 24 h automation windows, Alice's counters |
+| `BepInEx/config/Wonderland/barrkbot_wonderland_reported.json` | `BarrkBotReportedExport` | `Subsystems/BarrkBot/BarrkBotReported.cs` | figures Alice players REPORT about themselves (opt-in per player); every figure name carries `_reported` |
+
 `BepInEx/config/Wonderland.BarrkBot.<world>.dat` is the mod's own persistence (the registry the
 export is built from; JSON, deliberately not a `barrkbot_*.json` name so the scanner never sees two
 files claiming the same facts). BarrkBOT does **not** read it.
@@ -108,6 +118,34 @@ a pinned entry is either `Prefab` or `Prefab:Tier`, verbatim). No per-guard coun
 
 `progression_notes` and `enforcement_notes` are single strings like every other `_notes` key (the reader lifts only string
 `_notes` as attributed guidance - quirk below). Same voice, same rules: guidance, never data.
+
+## The three optional files (schema 1 each; registry `.dat` schema 2)
+
+Common to all three: `schema_version`, `generated_at` (Z), `source`, `intervals.write_seconds`, `tracking_since`, `export_notes` (one string), **no
+`session_started_at`** (every figure is a lifetime total or a labelled snapshot, so the reader is not told they reset), a `*_notes` string for every
+block or map. Measured through the real reader with 12 players: reported 4.6 kB, activity 4.9 kB, base 3.8 kB compact (cap 6,000); all four files
+sync as separate exports. **Reader behaviour once more than one file exists**: a bare `get_valheim_mod_data({mod:"Wonderland"})` returns an INDEX
+("publishes N exports and they are too large to return together ... call again with that exact filename"); a keyword that matches one file's
+field names ("stock", "distance", "crafts", "kills", "biome") routes straight to it.
+
+`barrkbot_wonderland_activity.json` - `players` (id string -> flat row, `name` required, created on first tracked activity): `distance_travelled_metres_alltime`
+(horizontal, 5 s samples, a step over 30 m/s skipped), `sailing_seconds_alltime` (steering user of a hull), `biomes_visited`, `most_time_biome` (string, unranked),
+`boss_fights_alltime` (players within 60 m of the boss's last known position when its defeat is recorded - a fight, not a kill), `chest_materials_used_alltime`
+(`null` for a player who never could: Alice crafting/building escrow commits), `client` (`"Alice <version>"` | `"vanilla"` | `null`). Counters start when the file is
+switched on (`tracking_since`). **No kills and no position, on purpose**: a creature's owner credits its own kill locally (`Character.cs:2946`), so a server cannot count
+kills, and a live location in a Discord channel invites griefing.
+
+`barrkbot_wonderland_base.json` - blocks `stock` (`stock_by_item` prefab name -> count for the top `BarrkBotStockTopItems`, `stock_item_types`, `stock_items_total`,
+`stock_containers_counted`, `stock_measured_at` = end of the last full pass, null before the first; a snapshot, never live), `production` (`stations_visited_recently`,
+`stations_fed_recently`, `stations_waiting_fuel`, `stations_waiting_input` from the auto-supply's per-visit notes within ten minutes; `production_items_fed_last_24h`),
+`automation_last_24h` (`vacuum_items_moved_last_24h`, `auto_harvest_items_last_24h` - rolling windows over the same ledger tags the main file's lifetime totals sum), `companion`
+(`companion_players_online` - null while the link is off, `chests_with_vacuum_settings`, `catch_all_chests`, `stations_customised`, `vacuum_owner_releases_alltime`,
+`chest_materials_used_total_alltime`). A pass over the player-built containers (`ContainerRows.IsPlayerBuilt`) starts every ten minutes in `SweepBudgetMs` slices.
+
+`barrkbot_wonderland_reported.json` - `players` (only players who shared; a missing player is not a zero): `crafts_reported_alltime`, `pieces_built_reported_alltime`,
+`trees_chopped_reported_alltime`, `boss_last_hits_reported_alltime`, `enemies_killed_reported_alltime`, `boss_kills_reported_alltime`, `skill_top_reported` (`"Swords 54"`, null when none),
+`skill_levels_sum_reported` (current, not cumulative), `reported_at`. The player's own word: deltas of the game's raw per-character counters since the client connected here,
+plausibility-capped per minute and dropped whole when over (`BarrkBotReported.cs`). Never ranked against another file.
 
 ## Known reader-side quirks (BarrkBOT, not this mod)
 

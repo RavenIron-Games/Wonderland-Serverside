@@ -28,6 +28,27 @@ namespace Wonderland.Subsystems.BarrkBot
     /// </summary>
     public static class BarrkBotStats
     {
+        /// <summary>What a player's own Alice client told the server about their character (schema 2). Kept in its own
+        /// block, away from the server-measured fields, so ClearReportedStats can delete it without touching the rest and
+        /// nothing a client said can ever be read as a server fact. All of it is the player's word, per world (the client
+        /// sends deltas from a baseline taken when it connected here), and appears only in barrkbot_wonderland_reported.json.</summary>
+        public sealed class ReportedBlock
+        {
+            public long crafts;
+            public long builds;
+            public long trees;
+            public long boss_last_hits;
+            /// <summary>The player's own EnemyKills / BossKills counters (credited to every attacker, Game.RPC_RegisterKill) - NOT
+            /// measurable by the server: the owner of a creature credits its own kill locally, Character.cs:2946.</summary>
+            public long kills;
+            public long boss_kills;
+            public string skill_top = "";
+            public int skill_top_level;
+            public int skill_levels_sum;
+            public string first_reported_at = "";
+            public string reported_at = "";
+        }
+
         public sealed class PlayerRow
         {
             public string name = "";
@@ -39,11 +60,26 @@ namespace Wonderland.Subsystems.BarrkBot
             public int deaths_count;
             public int security_flags_count;
             public string welcomed_at;
+            /// <summary>Null = this player has never shared (or withdrew). Schema 2.</summary>
+            public ReportedBlock reported;
+
+            // ---- activity (schema 2): measured by the server from the character and ship ZDOs, for every player, and only
+            // tracked while BarrkBotActivityExport is on (BarrkBotActivity). Never a client's word.
+            public double distance_metres;
+            public long sailing_seconds;
+            public Dictionary<string, long> biome_seconds;
+            public int boss_fights;
+            /// <summary>Items the server took from chests for this player's committed crafts, upgrades and placements. Null = never
+            /// used chest materials (a vanilla player cannot), so the export says "not measured" rather than ranking a 0.</summary>
+            public long? chest_materials_used;
+            /// <summary>"Alice 0.12.0" or "vanilla": what the last connection used. "" until known.</summary>
+            public string client = "";
         }
 
         public sealed class Registry
         {
-            public int schema_version = 1;
+            // 2 = adds PlayerRow.reported and reported_since (purely additive: a build that predates them ignores the fields).
+            public int schema_version = 2;
             public string tracking_since = Now();
             public Dictionary<string, PlayerRow> players = new Dictionary<string, PlayerRow>();
             public int peak_players_online_count;
@@ -53,6 +89,17 @@ namespace Wonderland.Subsystems.BarrkBot
             public long spawns_culled_count;
             public long security_flags_count;
             public Dictionary<string, string> boss_defeated_at = new Dictionary<string, string>();
+            /// <summary>When the first player-reported figure was accepted; the reported file's tracking_since. "" until then.</summary>
+            public string reported_since = "";
+            /// <summary>When the activity counters started (the activity file's tracking_since). "" until tracking begins.</summary>
+            public string activity_since = "";
+            /// <summary>Hand-overs by Alice players' own games that the server moved on proof (CompanionVacuum), and committed chest materials.</summary>
+            public long owner_releases_count;
+            public long chest_materials_used_count;
+            /// <summary>Hours since the Unix epoch of the newest bucket in <see cref="hourly"/>.</summary>
+            public long hourly_epoch_hour;
+            /// <summary>Ledger tag -> 24 hourly buckets (index = hour % 24): the rolling "last 24 hours" of the automation.</summary>
+            public Dictionary<string, long[]> hourly = new Dictionary<string, long[]>();
         }
 
         private static Registry _registry = new Registry();
@@ -134,6 +181,7 @@ namespace Wonderland.Subsystems.BarrkBot
             if (!Enabled || string.IsNullOrEmpty(bossName)) return;
             _registry.boss_defeated_at[bossName] = Now();
             _dirty = true;
+            BarrkBotActivity.OnBossDefeated(bossName);
         }
 
         public static void OnTransfer(string subsystem, string itemName, int amount)
@@ -148,7 +196,62 @@ namespace Wonderland.Subsystems.BarrkBot
                 _registry.transfers_by_item[sub] = byItem;
             }
             byItem[item] = Get(byItem, item) + amount;
+            BumpHourly(sub, amount);
             _dirty = true;
+        }
+
+        // ---- rolling windows ("last 24 hours") --------------------------------------------------------------
+
+        private static readonly string[] WindowTags = { "Vacuum", "AutoHarvest", "ProductionSupply" };
+
+        private static long CurrentHour() => DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 3600;
+
+        /// <summary>Moves the ring of hourly buckets to the current hour, zeroing every bucket the clock has passed.</summary>
+        private static void AdvanceHour()
+        {
+            long hour = CurrentHour();
+            if (hour == _registry.hourly_epoch_hour)
+            {
+                return;
+            }
+            long steps = _registry.hourly_epoch_hour == 0L ? 24 : Math.Min(24, hour - _registry.hourly_epoch_hour);
+            foreach (long[] buckets in _registry.hourly.Values)
+            {
+                for (long h = hour - steps + 1; h <= hour; h++)
+                {
+                    buckets[(int)(h % 24)] = 0;
+                }
+            }
+            _registry.hourly_epoch_hour = hour;
+            _dirty = true;
+        }
+
+        private static void BumpHourly(string tag, int amount)
+        {
+            if (Array.IndexOf(WindowTags, tag) < 0)
+            {
+                return;
+            }
+            AdvanceHour();
+            if (!_registry.hourly.TryGetValue(tag, out long[] buckets) || buckets == null || buckets.Length != 24)
+            {
+                buckets = new long[24];
+                _registry.hourly[tag] = buckets;
+            }
+            buckets[(int)(CurrentHour() % 24)] += amount;
+        }
+
+        /// <summary>Items moved under a ledger tag in the last 24 hours (the newest, still running hour included, so between 23 and 24
+        /// hours of history).</summary>
+        public static long Last24h(string tag)
+        {
+            AdvanceHour();
+            long sum = 0;
+            if (_registry.hourly.TryGetValue(tag, out long[] buckets) && buckets != null)
+            {
+                foreach (long n in buckets) sum += n;
+            }
+            return sum;
         }
 
         public static void OnRaidBlocked() { if (!Enabled) return; _registry.raids_blocked_count++; _dirty = true; }
@@ -261,6 +364,8 @@ namespace Wonderland.Subsystems.BarrkBot
                 _registry.peak_players_online_count = OnlineNow.Count;
                 _dirty = true;
             }
+
+            BarrkBotActivity.Sweep(elapsedSeconds, characters);
         }
 
         /// <summary>The export is being switched off at runtime: nobody is shown online, but the id-to-
@@ -325,6 +430,14 @@ namespace Wonderland.Subsystems.BarrkBot
                             loaded.transfers_by_item[sub] ??= new Dictionary<string, long>();
                         }
                         loaded.boss_defeated_at ??= new Dictionary<string, string>();
+                        loaded.reported_since ??= "";
+                        loaded.activity_since ??= "";
+                        loaded.hourly ??= new Dictionary<string, long[]>();
+                        foreach (string tag in new List<string>(loaded.hourly.Keys))
+                        {
+                            if (loaded.hourly[tag] == null || loaded.hourly[tag].Length != 24) loaded.hourly[tag] = new long[24];
+                        }
+                        if (loaded.schema_version < 2) loaded.schema_version = 2;
                         if (string.IsNullOrEmpty(loaded.tracking_since)) loaded.tracking_since = Now();
                         foreach (PlayerRow row in loaded.players.Values)
                         {
@@ -332,6 +445,13 @@ namespace Wonderland.Subsystems.BarrkBot
                             row.platform_id ??= "";
                             row.first_seen_at ??= "";
                             row.last_seen_at ??= "";
+                            row.client ??= "";
+                            if (row.reported != null)
+                            {
+                                row.reported.skill_top ??= "";
+                                row.reported.first_reported_at ??= "";
+                                row.reported.reported_at ??= "";
+                            }
                         }
                         _registry = loaded;
                     }
@@ -389,6 +509,11 @@ namespace Wonderland.Subsystems.BarrkBot
         }
 
         // ---- helpers ---------------------------------------------------------------------------------
+
+        /// <summary>The player's row, created when it does not exist yet (null until the registry is loaded or for id 0).</summary>
+        public static PlayerRow EnsureRow(long playerId, string name) => Ensure(playerId, name);
+
+        public static void MarkDirty() => _dirty = true;
 
         private static PlayerRow Ensure(long playerId, string name)
         {

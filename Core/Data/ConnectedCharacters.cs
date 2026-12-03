@@ -58,7 +58,7 @@ namespace Wonderland.Core.Data
     /// Replaces Player.GetAllPlayers() everywhere in this mod. That method walks the LOCAL instance
     /// list, and a dedicated server never instantiates a Player: Game.FixedUpdate pins ZNet's reference
     /// position at (1e6, 0, 1e6) every physics tick and ZNetScene.CreateDestroyObjects only ever creates
-    /// objects around that point (read from the 1.0.7 server decompile; VALHEIM-DEDICATED-SERVER-FACTS.md
+    /// objects around that point (read from vanilla ZNetScene.CreateDestroyObjects; VALHEIM-DEDICATED-SERVER-FACTS.md
     /// "Player visibility server-side" says the same from live testing). So on the one machine this mod
     /// runs on, GetAllPlayers() is always empty and anything iterating it silently does nothing - which is
     /// exactly what the first version of six subsystems here did. What the server does hold for every

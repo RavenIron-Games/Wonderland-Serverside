@@ -25,6 +25,7 @@ namespace Wonderland.Subsystems.ItemFlow
             VacuumEngine.Initialize();
             ProductionSupplyEngine.Initialize();
             SupplySwitch.Initialize();
+            ContainerPrefs.Initialize();
             SortEngine.Initialize();
             WaterBuoyancyEngine.OnWorldReady();
         }
@@ -36,6 +37,7 @@ namespace Wonderland.Subsystems.ItemFlow
             VacuumEngine.OnUpdate(dt);
             ProductionSupplyEngine.OnUpdate(dt);
             SupplySwitch.OnUpdate(dt);
+            ContainerPrefs.OnUpdate(dt);
             SortEngine.OnUpdate(dt);
             WaterBuoyancyEngine.OnUpdate(dt);
         }
@@ -43,6 +45,7 @@ namespace Wonderland.Subsystems.ItemFlow
         public void Shutdown()
         {
             SupplySwitch.Shutdown();
+            ContainerPrefs.Shutdown();
         }
     }
 }

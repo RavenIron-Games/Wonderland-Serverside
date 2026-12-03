@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-10-11T17:22:54Z",
+  "source": "Wonderland 1.12.0",
+  "intervals": {
+    "write_seconds": 60
+  },
+  "tracking_since": "2026-10-11T17:20:16Z",
+  "export_notes": "Reported by players' own Alice clients from the game's own character statistics, and NOT verified by the server - every figure carries _reported for that reason, and nothing in barrkbot_wonderland.json ever comes from a client. Only players who chose to share appear: a missing player is not a zero, console players cannot install Alice, and this file must never be ranked against another. Figures are cumulative since tracking_since and do not reset when the server restarts; they count what happened on THIS world from the moment the player's client connected here. A crash or logout can lose up to one report interval, and a report far larger than the time since the previous one could explain is dropped whole. An empty players map means nobody has shared yet, not nobody.",
+  "players": {
+    "8000000007919": {
+      "name": "Bryndis",
+      "crafts_reported_alltime": 1585,
+      "pieces_built_reported_alltime": 2740,
+      "trees_chopped_reported_alltime": 492,
+      "boss_last_hits_reported_alltime": 0,
+      "enemies_killed_reported_alltime": 796,
+      "boss_kills_reported_alltime": 8,
+      "skill_top_reported": "Wood cutting 63",
+      "skill_levels_sum_reported": 938,
+      "reported_at": "2026-10-11T17:21:17Z"
+    },
+    "8000000015838": {
+      "name": "Cormac",
+      "crafts_reported_alltime": 3635,
+      "pieces_built_reported_alltime": 18781,
+      "trees_chopped_reported_alltime": 1789,
+      "boss_last_hits_reported_alltime": 8,
+      "enemies_killed_reported_alltime": 6466,
+      "boss_kills_reported_alltime": 1,
+      "skill_top_reported": "Sneak 47",
+      "skill_levels_sum_reported": 751,
+      "reported_at": "2026-10-11T17:21:17Z"
+    },
+    "8000000031676": {
+      "name": "Eirik",
+      "crafts_reported_alltime": 1649,
+      "pieces_built_reported_alltime": 8210,
+      "trees_chopped_reported_alltime": 582,
+      "boss_last_hits_reported_alltime": 3,
+      "enemies_killed_reported_alltime": 4657,
+      "boss_kills_reported_alltime": 8,
+      "skill_top_reported": "Run 35",
+      "skill_levels_sum_reported": 610,
+      "reported_at": "2026-10-11T17:21:17Z"
+    },
+    "8000000039595": {
+      "name": "Freydis",
+      "crafts_reported_alltime": 175,
+      "pieces_built_reported_alltime": 11966,
+      "trees_chopped_reported_alltime": 1709,
+      "boss_last_hits_reported_alltime": 0,
+      "enemies_killed_reported_alltime": 7152,
+      "boss_kills_reported_alltime": 7,
+      "skill_top_reported": "Run 50",
+      "skill_levels_sum_reported": 628,
+      "reported_at": "2026-10-11T17:21:17Z"
+    },
+    "8000000055433": {
+      "name": "Hallveig",
+      "crafts_reported_alltime": 4015,
+      "pieces_built_reported_alltime": 7367,
+      "trees_chopped_reported_alltime": 737,
+      "boss_last_hits_reported_alltime": 1,
+      "enemies_killed_reported_alltime": 8029,
+      "boss_kills_reported_alltime": 0,
+      "skill_top_reported": "Swords 49",
+      "skill_levels_sum_reported": 816,
+      "reported_at": "2026-10-11T17:21:17Z"
+    },
+    "8000000063352": {
+      "name": "Ingvar",
+      "crafts_reported_alltime": 1996,
+      "pieces_built_reported_alltime": 14585,
+      "trees_chopped_reported_alltime": 1104,
+      "boss_last_hits_reported_alltime": 7,
+      "enemies_killed_reported_alltime": 1931,
+      "boss_kills_reported_alltime": 6,
+      "skill_top_reported": "Axes 73",
+      "skill_levels_sum_reported": 625,
+      "reported_at": "2026-10-11T17:21:17Z"
+    },
+    "8000000079190": {
+      "name": "Kolbeinn",
+      "crafts_reported_alltime": 3439,
+      "pieces_built_reported_alltime": 13802,
+      "trees_chopped_reported_alltime": 1283,
+      "boss_last_hits_reported_alltime": 1,
+      "enemies_killed_reported_alltime": 3119,
+      "boss_kills_reported_alltime": 0,
+      "skill_top_reported": "Spears 92",
+      "skill_levels_sum_reported": 156,
+      "reported_at": "2026-10-11T17:21:17Z"
+    },
+    "8000000087109": {
+      "name": "Ljot",
+      "crafts_reported_alltime": 1424,
+      "pieces_built_reported_alltime": 4113,
+      "trees_chopped_reported_alltime": 124,
+      "boss_last_hits_reported_alltime": 9,
+      "enemies_killed_reported_alltime": 2412,
+      "boss_kills_reported_alltime": 2,
+      "skill_top_reported": "Spears 47",
+      "skill_levels_sum_reported": 197,
+      "reported_at": "2026-10-11T17:21:17Z"
+    }
+  },
+  "players_notes": "crafts_reported_alltime counts crafting and upgrade actions, pieces_built_reported_alltime pieces placed, trees_chopped_reported_alltime trees felled (not axe hits), boss_last_hits_reported_alltime last hits on bosses, enemies_killed_reported_alltime enemies the player was credited with killing (everyone who damaged a creature is credited) and boss_kills_reported_alltime bosses likewise. skill_top_reported is the player's highest skill with its level, for example 'Swords 54', and null when none was reported; skill_levels_sum_reported is the sum of every skill's current level, so it can go down and is not cumulative. Kills can only be counted by the player's own game (the server cannot see a kill its owner credits locally), which is why they live here and nowhere else."
+}

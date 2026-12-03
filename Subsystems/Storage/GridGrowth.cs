@@ -7,7 +7,7 @@ namespace Wonderland.Subsystems.Storage
 {
     /// <summary>
     /// The container overflow guard: rehomes anything a vanilla client would silently discard the
-    /// moment it loads the chest. What a vanilla 1.0.7 client actually does on load (client decompile,
+    /// moment it loads the chest. What a vanilla 1.0 client actually does on load (client decompile,
     /// Inventory.AddItem 67784 and 68817, reached from Container.Load with skipValidPositionCheck=true):
     ///  - an item whose COLUMN is at or beyond the prefab width is refused and dropped;
     ///  - an item whose ROW is beyond the prefab height is accepted, and Container.UpdateRows() grows
@@ -164,9 +164,9 @@ namespace Wonderland.Subsystems.Storage
                 }
                 GameObject candidatePrefab = ZNetScene.instance.GetPrefab(candidate.GetPrefab());
                 Container candidateTemplate = ContainerRegistry.ResolveTemplate(candidatePrefab);
-                if (candidateTemplate == null)
+                if (candidateTemplate == null || !ContainerRows.IsPlayerBuilt(candidatePrefab))
                 {
-                    continue;
+                    continue; // World-spawned containers (tombstones, dungeon and treasure chests, cargo crates) are never Wonderland's (1.12.4): overflow never goes into a grave or a dungeon chest
                 }
                 // Overflow moved into a ship's hold that a client is simulating would be a write the owner's
                 // revision stream discards - and the overflow is gone from the source. Ships only take it

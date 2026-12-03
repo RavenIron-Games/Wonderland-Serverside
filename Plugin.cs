@@ -6,6 +6,7 @@ using ServerSync;
 using Wonderland.Core;
 using Wonderland.Core.Compat;
 using Wonderland.Subsystems.BarrkBot;
+using Wonderland.Subsystems.Companion;
 using Wonderland.Subsystems.DiscordNotify;
 using Wonderland.Subsystems.ItemFlow;
 using Wonderland.Subsystems.Security;
@@ -20,7 +21,7 @@ namespace Wonderland
     {
         public const string ModGUID = "wubarrk.wonderland";
         public const string ModName = "Wonderland";
-        public const string ModVersion = "0.10.11";
+        public const string ModVersion = "1.12.10";
 
         private const float ConfigPollInterval = 5f;
 
@@ -41,12 +42,19 @@ namespace Wonderland
             WonderlandDebug.LogAlways($"Starting Wonderland v{ModVersion} (server-only, built for Valheim 1.0+)...");
 
             GameShape.Detect();
+            Wonderland.Core.Data.ZdoPersistKey.Hook(); // before ZNet exists: lookups by position must wait until ZNet.Start has loaded the world
 
             ConfigSync = new ConfigSync(ModGUID)
             {
                 DisplayName = ModName,
                 CurrentVersion = ModVersion,
-                MinimumRequiredVersion = ModVersion
+                MinimumRequiredVersion = ModVersion,
+                // Server-only mod: ServerSync's ModRequired defaults to TRUE, which
+                // kicks any client carrying ServerSync but not this DLL. Vanilla
+                // clients never ran the check, so this only ever showed up against a
+                // modded client. MinimumRequiredVersion stays: it is not required,
+                // but a client that does load it must be on a matching version.
+                ModRequired = false
             };
 
             WonderlandConfig.Bind(Config, ConfigSync);
@@ -68,6 +76,7 @@ namespace Wonderland
             Subsystems.Register(new StatusEffectsSubsystem());
             Subsystems.Register(new DiscordNotifySubsystem());
             Subsystems.Register(new BarrkBotSubsystem());
+            Subsystems.Register(new CompanionSubsystem());
         }
 
         private void Update()

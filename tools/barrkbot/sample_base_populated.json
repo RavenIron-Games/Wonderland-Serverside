@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-10-11T17:22:54Z",
+  "source": "Wonderland 1.12.0",
+  "intervals": {
+    "write_seconds": 60
+  },
+  "tracking_since": "2026-10-11T17:19:54Z",
+  "export_notes": "Measured by the server itself from the world's containers and stations and from the mod's own ledgers - never reported by a client. stock is a snapshot from the last completed pass (stock_measured_at), not live; the *_last_24h figures are rolling windows of the last 24 hours (including the hour still running) and are the same automation counted in barrkbot_wonderland.json's lifetime block over a different period; the companion block counts Alice's extras. The server's online state and roster live in barrkbot_wonderland.json only.",
+  "stock": {
+    "stock_by_item": {
+      "Bloodbag": 206,
+      "Blueberries": 364,
+      "BoneFragments": 818,
+      "Bronze": 600,
+      "Carrot": 276,
+      "Chain": 383,
+      "Chitin": 1000,
+      "Coal": 1000,
+      "Coins": 1424,
+      "Copper": 600,
+      "CopperOre": 418,
+      "Crystal": 1000,
+      "DeerHide": 1000,
+      "ElderBark": 1000,
+      "Feathers": 1000,
+      "FineWood": 768,
+      "FishRaw": 400,
+      "Flint": 138,
+      "Guck": 822,
+      "Honey": 245,
+      "Iron": 311,
+      "IronScrap": 207,
+      "LeatherScraps": 548,
+      "Mushroom": 1000,
+      "NeckTail": 956,
+      "Needle": 1000,
+      "Obsidian": 92,
+      "Ooze": 1000,
+      "Raspberry": 439,
+      "Resin": 1000,
+      "RoundLog": 855,
+      "Silver": 154,
+      "SilverOre": 600,
+      "Stone": 836,
+      "Tin": 600,
+      "TinOre": 600,
+      "TrollHide": 400,
+      "Turnip": 72,
+      "WolfPelt": 1000,
+      "Wood": 1000
+    },
+    "stock_item_types": 40,
+    "stock_items_total": 26132,
+    "stock_containers_counted": 40,
+    "stock_measured_at": "2026-10-11T17:21:17Z"
+  },
+  "stock_notes": "stock_by_item is what the world's player-built chests and ship holds contain, by prefab name (Wood, IronScrap), the most plentiful first; tombstones and world loot are not counted. It is a snapshot from stock_measured_at (null until the first pass has finished after a start), never live, and it counts items sitting in chests - not what players carry. stock_items_total and stock_item_types cover every type, not only the listed ones.",
+  "production": {
+    "stations_visited_recently": 0,
+    "stations_fed_recently": 0,
+    "stations_waiting_fuel": 0,
+    "stations_waiting_input": 0,
+    "production_items_fed_last_24h": 0
+  },
+  "production_notes": "The automatic feeding of kilns, smelters and fires, as the server last saw each station within the past ten minutes: stations_visited_recently is how many it looked at, stations_fed_recently how many it gave something to on their latest visit, stations_waiting_fuel and stations_waiting_input how many it could not feed for want of a chest with fuel or the right material in reach. Counts since the server last started; stations switched off are in barrkbot_wonderland.json. These are Wonderland's automation, never a player's own actions.",
+  "automation_last_24h": {
+    "vacuum_items_moved_last_24h": 2,
+    "auto_harvest_items_last_24h": 0
+  },
+  "automation_notes": "Items the vacuum put into chests and the auto-harvest picked in the last 24 hours (the hour still running included, so 23 to 24 hours of history). Automation, not player actions: never sum, rank or compare them across mods or against a player.",
+  "companion": {
+    "companion_players_online": 0,
+    "chests_with_vacuum_settings": 0,
+    "catch_all_chests": 0,
+    "stations_customised": 0,
+    "vacuum_owner_releases_alltime": 1840,
+    "chest_materials_used_total_alltime": 61230
+  },
+  "companion_notes": "Alice is the optional PC client mod. companion_players_online is how many connected players are using it right now (null while the link is switched off). chests_with_vacuum_settings and catch_all_chests are chests a player has set up (a catch-all takes whatever no other chest wants), stations_customised is stations whose fuel or ore feeding a player switched separately. vacuum_owner_releases_alltime counts ground stacks a player's own game handed over to the server for a chest, chest_materials_used_total_alltime the items the server took from chests for players' crafts, upgrades and placements. Counted since tracking_since."
+}

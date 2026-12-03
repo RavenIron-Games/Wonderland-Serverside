@@ -8,7 +8,7 @@ namespace Wonderland.Subsystems.WorldGovernor
 {
     /// <summary>
     /// Keeps a crossplay (-crossplay) server joinable across restarts by guarding vanilla's join-code
-    /// uniqueness check. Verified against the 1.0.15 server decompile and the Vanilla Bean log
+    /// uniqueness check. Verified against the vanilla server decompile and the Vanilla Bean log
     /// (2026-09-20, libs-Tools PLAYFAB-LOBBY-AND-JOIN-CODE-FACTS.md).
     ///
     /// ZPlayFabMatchmaking registers the server as a PlayFab lobby with string_key2 = "False", then runs

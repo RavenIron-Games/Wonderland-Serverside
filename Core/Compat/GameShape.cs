@@ -15,7 +15,7 @@ namespace Wonderland.Core.Compat
     /// folders for the older builds; note VALHEIM-1.0-MIGRATION-FACTS.md's sector row describes the
     /// playtest, not what shipped):
     ///
-    ///  - Release 1.0.7+ (server build 25185644, network version 39):
+    ///  - Release 1.0.7+:
     ///    FindSectorObjects(Vector2s sector, SimulationDistance distance, List&lt;ZDO&gt; near, List&lt;ZDO&gt; distant = null).
     ///    The old (int area, int distantArea) pair collapsed into the SimulationDistance struct, and
     ///    unless IsClassic is set the sweep is a disc filtered through ZoneSystem.ZonesWithinRadius
