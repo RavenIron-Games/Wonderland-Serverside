@@ -87,7 +87,7 @@ namespace Wonderland.Subsystems.WorldGovernor
             {
                 return true;
             }
-            WonderlandDebug.LogInfo($"[SpawnGovernor] stopped '{critter.m_prefab.name}' spawning at {spawnPoint} (server-run spawner) - on a blocked-creature list for this biome.");
+            Announce(critter.m_prefab.name, $"[SpawnGovernor] stopped '{critter.m_prefab.name}' spawning at {spawnPoint} (server-run spawner) - on a blocked-creature list for this biome.");
             BarrkBot.BarrkBotStats.OnSpawnCulled();
             return false;
         }
@@ -105,10 +105,26 @@ namespace Wonderland.Subsystems.WorldGovernor
                 return;
             }
 
-            WonderlandDebug.LogInfo($"[SpawnGovernor] destroyed newly-spawned '{prefab.name}' at {zdo.GetPosition()} - on a blocked-creature list for this biome.");
+            Announce(prefab.name, $"[SpawnGovernor] destroyed newly-spawned '{prefab.name}' at {zdo.GetPosition()} - on a blocked-creature list for this biome.");
             BarrkBot.BarrkBotStats.OnSpawnCulled();
             zdo.SetOwner(ZDOMan.GetSessionID());
             ZDOMan.instance.DestroyZDO(zdo);
+        }
+
+        /// <summary>
+        /// A creature of the day-and-night list is logged whatever VerboseLogging says (SpawnWatch explains why);
+        /// the night list keeps its verbose-only line, as before.
+        /// </summary>
+        private static void Announce(string prefabName, string message)
+        {
+            if (CurrentRules().Always.ContainsKey(prefabName))
+            {
+                SpawnWatch.LogBlocked(message + (EnvMan.IsNight() ? " Night." : " Day."));
+            }
+            else
+            {
+                WonderlandDebug.LogInfo(message);
+            }
         }
 
         /// <summary>
@@ -246,7 +262,7 @@ namespace Wonderland.Subsystems.WorldGovernor
         /// </summary>
         private static SpawnRules _rules = new SpawnRules { NightSource = "\0", BiomeSource = "\0", AlwaysSource = "\0" };
 
-        private static SpawnRules CurrentRules()
+        internal static SpawnRules CurrentRules()
         {
             string creatures = WonderlandConfig.NightSpawnBlockedCreatures?.Value ?? "";
             string biomes = WonderlandConfig.NightSpawnBlockedBiomes?.Value ?? "";

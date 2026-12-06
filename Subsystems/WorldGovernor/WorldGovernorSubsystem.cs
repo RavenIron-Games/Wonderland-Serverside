@@ -35,6 +35,7 @@ namespace Wonderland.Subsystems.WorldGovernor
             StructureUpkeep.OnUpdate(dt);
             FirstSpawnGrant.OnUpdate(dt);
             SpawnGovernor.OnUpdate(dt);
+            SpawnWatch.OnUpdate(dt);
         }
 
         public void Shutdown()

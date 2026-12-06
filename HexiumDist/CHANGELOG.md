@@ -31,10 +31,18 @@
     (`_SpawnList_base` #28: Meadows, Black Forest and Mountain, 5% every 3,000 s). They are not blocked there by default.
 
 - **One line in the log a few seconds after the world is up** says what the two lists hold and that the zone-corner lookup answers:
-  `[SpawnGovernor] 39 night-list and 4 day-and-night creature entries (...); zone-corner biome lookup OK (...)`. The game builds its
+  `[SpawnGovernor] 38 night-list and 4 day-and-night creature entries (...); zone-corner biome lookup OK (...)`. The game builds its
   biome grid in the background (about 12 s on a 1.0.32 dedicated server); until then only the exact biome is used.
 
+- **A Fuling watch, logging only** (`BlockedCreatureWatchMinutes`, section 7, default 5, 0 = off). Every creature of
+  `AlwaysBlockedCreatures` the block stops is logged whatever `VerboseLogging` says (at most 30 lines a minute). Every five minutes the
+  server also looks for creatures of that list standing in their blocked biomes anyway and logs each new one once, with what its own
+  spawn flags say: `night pack (hunting, leaves at dawn)`, `raid creature`, `night spawn that does not hunt`, or `no spawn flags`
+  (a camp villager, a day spawn, another mod or an admin). Nothing is removed. Lines start `[SpawnGovernor] watch:`.
+
 ### Changed
+- **`GoblinBruteBros` is off the default night list.** Nothing vanilla spawns Hildir's brothers at night, so the 1.12.10 entry could only
+  ever delete the quest boss. A server whose night list still equals the 1.12.10 default is moved to the new one (`SpawnDefaultsStyle = 2`).
 - **A blocked biome now reaches about one zone (64 m) past its border on the map**, for the night list and the raid list too: a point
   counts as Meadows when the map says so or when the game's spawn rule says so.
 - **A Fuling camp on a Plains edge loses the villagers that would stand on the Meadows or Black Forest side.** Camp spawners fire once;

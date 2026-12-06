@@ -101,6 +101,7 @@ namespace Wonderland.Core
         public static ConfigEntry<string>? NightSpawnBlockedCreatures;
         public static ConfigEntry<string>? AlwaysBlockedCreatures;
         public static ConfigEntry<int>? SpawnDefaultsStyle;
+        public static ConfigEntry<float>? BlockedCreatureWatchMinutes;
 
         /// <summary>Default NightSpawnBlockedCreatures (see its description). Scoped entries keep high-tier hostiles out of the starter lands only.</summary>
         public const string NightSpawnDefaultCreatures =
@@ -109,7 +110,7 @@ namespace Wonderland.Core
             "Charred_Archer,Charred_Archer_Fader,Charred_Mage,Charred_Melee,Charred_Melee_Dyrnwyn,Charred_Melee_Fader,Charred_Twitcher,Charred_Twitcher_Summoned," +
             "Fenring,Fenring_Cultist,Fenring_Cultist_Hildir,Fenring_Cultist_Hildir_nochest," +
             "Goblin:Meadows|BlackForest,GoblinArcher:Meadows|BlackForest,GoblinBrute:Meadows|BlackForest,GoblinShaman:Meadows|BlackForest," +
-            "GoblinBruteBros:Meadows|BlackForest,GoblinDeepNorth:Meadows|BlackForest," +
+            "GoblinDeepNorth:Meadows|BlackForest," +
             "Skeleton:Meadows,Hatchling:Meadows|BlackForest,Ulv:Meadows|BlackForest,Tick:Meadows|BlackForest,Gjall:Meadows|BlackForest," +
             "Volture:Meadows|BlackForest,Morgen:Meadows|BlackForest,BlobLava:Meadows|BlackForest,FallenValkyrie:Meadows|BlackForest";
 
@@ -345,7 +346,8 @@ namespace Wonderland.Core
             NightSpawnBlockedCreatures = BindSynced(config, configSync, "7 - Night Spawns", "NightSpawnBlockedCreatures", NightSpawnDefaultCreatures, "Which creatures get stopped if they spawn at night (comma-separated, exact in-game prefab names - a typo just means that entry silently does nothing). Two forms: a bare name (Draugr) is blocked in every biome of NightSpawnBlockedBiomes above; a scoped name (Goblin:Meadows|BlackForest) is blocked only in the biomes after the colon, separated by |, whatever the shared list says - use it for a creature that must stay at home in its own biome (Fulings in the Plains) but never reach the starter lands. Defaults: the Draugr/Wraith/Abomination/Blob/Stone Golem family, the Seeker (Mistlands), Charred (AshLands) and Fenring (Hildir) families, and every higher-tier hostile kept out of the Meadows and Black Forest: the Fuling family (vanilla sends packs of 3 hunting players there at night once Yagluth is dead), Skeleton (Meadows only, after Bonemass; Skeleton_Meadows is the native one and is left alone), drakes, Ulvs, ticks, Gjall, Voltures, Morgens, lava blobs and Fallen Valkyries. Tameables (Wolf, Lox, Asksvin) are deliberately not listed: a tamed cub growing up at night counts as a new spawn and would be deleted. Stops both creatures a player's game spawns and creatures the server spawns itself (e.g. NoodlesMcDoodles ServerRunsWorld). This list only acts at night; a creature that must be kept out by day as well goes in AlwaysBlockedCreatures below.");
             AlwaysBlockedCreatures = BindSynced(config, configSync, "7 - Night Spawns", "AlwaysBlockedCreatures", AlwaysBlockedDefaultCreatures, "Creatures stopped whenever they appear in the named biomes, DAY AND NIGHT (comma-separated, exact prefab names). Scoped entries only - Prefab:Biome|Biome - and a bare name is ignored with a warning, so a creature can never be removed from its home biome by a missing colon. Uses the same switch as the night list (NightSpawnBlockEnabled). Default: the Fuling family out of the Meadows and Black Forest around the clock. The night list alone let Fulings through by day: the Fuling raid spawns day and night anywhere round the players it targets (a raid centred in the Plains spills over the border), a Plains zone on a biome border spawns its Fulings on ground the map calls Meadows, and Fuling camps on a Plains edge place their villagers when the area is first visited. Fulings in the Plains are untouched. Add |Mountain to an entry to also stop the hunting packs of three vanilla sends at night in the mountains once Yagluth is dead (they run downhill at any player in reach). A biome here means what the map shows at the spot OR what the game's own spawn rule calls it: the two differ within about a zone (64 m) of a border, and either one being listed stops the creature. This stops spawns only: a Fuling that spawned in the Plains and walks or chases a player across the border is not touched. Empty = off.");
 
-            SpawnDefaultsStyle = BindLocal(config, "7 - Night Spawns", "SpawnDefaultsStyle", 0, "Internal: which shipped default lists this file's RaidBlockedEvents and NightSpawnBlockedCreatures have already been rebased to (1 = the 1.12.10 lists). Leave it alone - it only exists so a list you deliberately set back to an old default is not moved again on the next start.");
+            BlockedCreatureWatchMinutes = BindSynced(config, configSync, "7 - Night Spawns", "BlockedCreatureWatchMinutes", 5f, "Logging only - nothing is removed. Every this many minutes the server looks for creatures of AlwaysBlockedCreatures that are standing in their blocked biomes anyway, and writes one log line for each new one: where it is, and what its own spawn flags say about how it got there (night pack, raid creature, night spawn, or no flags = camp villager, day spawn, another mod or an admin). Use it to tell a creature that walked in from one the block missed. Each creature the block does stop is logged as well, whatever VerboseLogging says. 0 = no watch.", 0f, 120f);
+            SpawnDefaultsStyle = BindLocal(config, "7 - Night Spawns", "SpawnDefaultsStyle", 0, "Internal: which shipped default lists this file's RaidBlockedEvents and NightSpawnBlockedCreatures have already been rebased to (1 = the 1.12.10 lists, 2 = 1.12.11: GoblinBruteBros off the night list). Leave it alone - it only exists so a list you deliberately set back to an old default is not moved again on the next start.");
 
             MaxPlayerCount = BindSyncedInt(config, configSync, "8 - Player Cap", "MaxPlayerCount", 10, "Maximum concurrent connected players. Vanilla hardcodes 10; this can raise or lower it. On a crossplay (-crossplay) server, PlayFab's own lobby registration is separately hardcoded to 10 and cannot be raised by this or any mod - Steam-direct joins can exceed 10, but PlayFab/Xbox joins past the 10th are still rejected by PlayFab itself. A startup log warning appears if this is set above 10 while crossplay is active.", 1, 256);
             MaxPlayerCount.SettingChanged += (_, _) => Subsystems.WorldGovernor.PlayerCapGovernor.ApplySteamMaxPlayers("MaxPlayerCount changed");
@@ -481,8 +483,21 @@ namespace Wonderland.Core
             MigrateSpawnDefaults(config);
         }
 
-        /// <summary>Highest spawn-list defaults style this build knows (SpawnDefaultsStyle). 1 = the 1.12.10 lists.</summary>
-        private const int CurrentSpawnDefaultsStyle = 1;
+        /// <summary>Highest spawn-list defaults style this build knows (SpawnDefaultsStyle). 1 = the 1.12.10 lists,
+        /// 2 = 1.12.11 (GoblinBruteBros off the night list: nothing vanilla spawns Hildir's brothers at night, so the
+        /// entry could only ever delete the quest boss).</summary>
+        private const int CurrentSpawnDefaultsStyle = 2;
+
+        /// <summary>NightSpawnBlockedCreatures default of 1.12.10, the only release that had GoblinBruteBros on it.</summary>
+        private const string NightSpawnDefaultCreatures11210 =
+            "Draugr,Draugr_Elite,Wraith,Abomination,Deathsquito,Blob,BlobElite,StoneGolem," +
+            "Seeker,SeekerBrood,SeekerBrute,SeekerQueen," +
+            "Charred_Archer,Charred_Archer_Fader,Charred_Mage,Charred_Melee,Charred_Melee_Dyrnwyn,Charred_Melee_Fader,Charred_Twitcher,Charred_Twitcher_Summoned," +
+            "Fenring,Fenring_Cultist,Fenring_Cultist_Hildir,Fenring_Cultist_Hildir_nochest," +
+            "Goblin:Meadows|BlackForest,GoblinArcher:Meadows|BlackForest,GoblinBrute:Meadows|BlackForest,GoblinShaman:Meadows|BlackForest," +
+            "GoblinBruteBros:Meadows|BlackForest,GoblinDeepNorth:Meadows|BlackForest," +
+            "Skeleton:Meadows,Hatchling:Meadows|BlackForest,Ulv:Meadows|BlackForest,Tick:Meadows|BlackForest,Gjall:Meadows|BlackForest," +
+            "Volture:Meadows|BlackForest,Morgen:Meadows|BlackForest,BlobLava:Meadows|BlackForest,FallenValkyrie:Meadows|BlackForest";
 
         /// <summary>RaidBlockedEvents default through 1.12.9. Its "fulling" matched no raid: the Fuling raid is army_goblin.</summary>
         private const string RaidDefaultEventsBefore11210 = "seeker,charred,fulling,gjall";
@@ -509,9 +524,13 @@ namespace Wonderland.Core
                 moved += MoveOffOldDefault(RaidBlockedEvents, RaidDefaultEventsBefore11210);
                 moved += MoveOffOldDefault(NightSpawnBlockedCreatures, NightSpawnDefaultCreaturesBefore11210);
             }
+            if (SpawnDefaultsStyle.Value < 2) // the 1.12.10 night list -> 1.12.11
+            {
+                moved += MoveOffOldDefault(NightSpawnBlockedCreatures, NightSpawnDefaultCreatures11210);
+            }
             if (moved > 0)
             {
-                WonderlandDebug.LogAlways($"[Config] {moved} of RaidBlockedEvents / NightSpawnBlockedCreatures were still on the default lists from before 1.12.10 and have been moved to the {WonderlandPlugin.ModVersion} defaults (the old raid list's 'fulling' never matched the Fuling raid, army_goblin) - edit them in sections 6 and 7 if you want a different list.");
+                WonderlandDebug.LogAlways($"[Config] {moved} of RaidBlockedEvents / NightSpawnBlockedCreatures were still on an earlier version's default list and have been moved to the {WonderlandPlugin.ModVersion} defaults (before 1.12.10 the raid list's 'fulling' never matched the Fuling raid, army_goblin; 1.12.10's night list held GoblinBruteBros, which could only ever delete Hildir's quest boss) - edit them in sections 6 and 7 if you want a different list.");
             }
             SpawnDefaultsStyle.Value = CurrentSpawnDefaultsStyle;
             config.Save();
