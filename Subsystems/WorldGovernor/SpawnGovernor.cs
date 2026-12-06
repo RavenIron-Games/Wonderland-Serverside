@@ -183,23 +183,54 @@ namespace Wonderland.Subsystems.WorldGovernor
         private static bool _cornerLookupFailed;
 
         /// <summary>
-        /// One line at world start: what the two lists hold and whether the sector grid answers on this
-        /// machine. The zone-corner half of <see cref="BiomesAt"/> falls back to the exact biome in silence
-        /// when the grid is not there, so the boot log is where an admin (and the boot smoke) can see which
-        /// one is in force. Sampled at the world centre, which vanilla generation always makes Meadows.
+        /// One line shortly after world start: what the two lists hold and whether the sector grid answers on
+        /// this machine. The zone-corner half of <see cref="BiomesAt"/> falls back to the exact biome in silence
+        /// while the grid is not there, so the log is where an admin (and the server test) can see which one is
+        /// in force. The grid is built in the background after the world loads - on a 1.0.32 dedicated server it
+        /// answered about 12 s after world start, and a report made at world start itself said "not available" -
+        /// so the line waits for it, a second at a time, and gives up after five minutes. Sampled at the world
+        /// centre (any biome: one test world had Meadows there, the next had Ocean).
         /// </summary>
         internal static void ReportOnWorldReady()
         {
+            _reportPending = true;
+            _reportWaited = 0f;
+            _reportTimer = 0f;
+        }
+
+        private const float ReportGiveUpSeconds = 300f;
+        private static bool _reportPending;
+        private static float _reportWaited;
+        private static float _reportTimer;
+
+        internal static void OnUpdate(float dt)
+        {
+            if (!_reportPending)
+            {
+                return;
+            }
+            _reportTimer += dt;
+            if (_reportTimer < 1f)
+            {
+                return;
+            }
+            _reportWaited += _reportTimer;
+            _reportTimer = 0f;
             if (WonderlandConfig.NightSpawnBlockEnabled?.Value != true || WorldGenerator.instance == null)
             {
                 return;
             }
+            int corner = ZoneCornerBiome(WorldGenerator.instance, Vector3.zero);
+            if (corner == 0 && _reportWaited < ReportGiveUpSeconds)
+            {
+                return;
+            }
+            _reportPending = false;
             SpawnRules rules = CurrentRules();
             int exact = (int)WorldGenerator.instance.GetBiome(Vector3.zero);
-            int corner = ZoneCornerBiome(WorldGenerator.instance, Vector3.zero);
             string grid = corner != 0
                 ? $"zone-corner biome lookup OK (world centre: exact {(Heightmap.Biome)exact}, zone-corner {(Heightmap.Biome)corner})"
-                : $"zone-corner biome lookup NOT AVAILABLE yet (world centre: exact {(Heightmap.Biome)exact}) - exact biome only until the biome data is ready";
+                : $"zone-corner biome lookup NOT AVAILABLE after {ReportGiveUpSeconds:0} s (world centre: exact {(Heightmap.Biome)exact}) - the exact biome alone is used until the biome data is ready";
             WonderlandDebug.LogAlways($"[SpawnGovernor] {rules.Night.Count} night-list and {rules.Always.Count} day-and-night creature entries ({string.Join(", ", rules.Always.Keys)}); {grid}.");
         }
 

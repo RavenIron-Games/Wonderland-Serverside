@@ -34,6 +34,7 @@ namespace Wonderland.Subsystems.WorldGovernor
             float dt = Time.deltaTime;
             StructureUpkeep.OnUpdate(dt);
             FirstSpawnGrant.OnUpdate(dt);
+            SpawnGovernor.OnUpdate(dt);
         }
 
         public void Shutdown()

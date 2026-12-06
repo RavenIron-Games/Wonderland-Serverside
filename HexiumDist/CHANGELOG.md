@@ -30,6 +30,10 @@
   - Add `|Mountain` to stop the packs of three that vanilla sends hunting players at night in the mountains once Yagluth is dead
     (`_SpawnList_base` #28: Meadows, Black Forest and Mountain, 5% every 3,000 s). They are not blocked there by default.
 
+- **One line in the log a few seconds after the world is up** says what the two lists hold and that the zone-corner lookup answers:
+  `[SpawnGovernor] 39 night-list and 4 day-and-night creature entries (...); zone-corner biome lookup OK (...)`. The game builds its
+  biome grid in the background (about 12 s on a 1.0.32 dedicated server); until then only the exact biome is used.
+
 ### Changed
 - **A blocked biome now reaches about one zone (64 m) past its border on the map**, for the night list and the raid list too: a point
   counts as Meadows when the map says so or when the game's spawn rule says so.
