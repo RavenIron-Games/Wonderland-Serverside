@@ -9,8 +9,8 @@
     spawners (`Goblin`, `GoblinBrute`, `GoblinShaman`) that run day and night, in any biome, 40-80 m round the players in the raid. Only
     the raid's centre is biome-checked, so a raid centred in the Plains spawned across the border. The Plains day spawner
     (`_SpawnList_base` #43) and the Goblin Plains alt biome (day and night, groups of 5-7) do the same from a border zone. Fuling camps
-    (`GoblinCamp2`, `StoneTower1/3`, `StoneHenge1-6`, `Ruin3`: biome Plains, biome area Everything, so Plains edges qualify) place their
-    villagers once, when the area is first visited, at any hour.
+    (`GoblinCamp2` is placed with biome Plains and biome area Everything, so Plains edges qualify) place their villagers once, when
+    the area is first visited, at any hour.
   - **On a biome border.** The game's spawn rule does not use the exact biome. It uses the zone's four corner biomes
     (`Heightmap.GetBiome`): a 64 m zone with four Meadows corners is Meadows all over, a mixed zone goes to the nearest corners. The map
     and the HUD use the exact biome. The two differ up to a zone's width from any border, so a Meadows night pack could land on a strip
