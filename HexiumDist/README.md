@@ -420,6 +420,6 @@ Admins on `adminlist.txt` already get in with anything. For everyone else, set `
 
 ![CREDITS](https://img.shields.io/badge/CREDITS-THANK_YOU-1b1b1b?style=for-the-badge&labelColor=c9a227)
 
-**Needs:** **BepInExPack Valheim** `5.4.2360` — the mod loader · **JsonDotNET** `13.0.4` — declared so mod managers install it; the game ships its own copy, which is enough. Nothing on the client, ever.
+**Needs:** **BepInExPack Valheim** `5.4.2360` — the mod loader · **JsonDotNET** `13.0.4` — declared so mod managers install it; the game ships its own copy, which is enough. ServerSync by blaxxun is compiled in; there is nothing else to download. Nothing on the client, ever.
 
 *Made by Wubarrk — [ravenirongames.com](https://ravenirongames.com/). Bug reports welcome on [Discord](https://discord.gg/GTTCnGS6Ym).*
