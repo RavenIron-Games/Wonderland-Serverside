@@ -100,6 +100,7 @@ namespace Wonderland.Core
         public static ConfigEntry<string>? NightSpawnBlockedBiomes;
         public static ConfigEntry<string>? NightSpawnBlockedCreatures;
         public static ConfigEntry<string>? AlwaysBlockedCreatures;
+        public static ConfigEntry<int>? SpawnDefaultsStyle;
 
         /// <summary>Default NightSpawnBlockedCreatures (see its description). Scoped entries keep high-tier hostiles out of the starter lands only.</summary>
         public const string NightSpawnDefaultCreatures =
@@ -344,6 +345,8 @@ namespace Wonderland.Core
             NightSpawnBlockedCreatures = BindSynced(config, configSync, "7 - Night Spawns", "NightSpawnBlockedCreatures", NightSpawnDefaultCreatures, "Which creatures get stopped if they spawn at night (comma-separated, exact in-game prefab names - a typo just means that entry silently does nothing). Two forms: a bare name (Draugr) is blocked in every biome of NightSpawnBlockedBiomes above; a scoped name (Goblin:Meadows|BlackForest) is blocked only in the biomes after the colon, separated by |, whatever the shared list says - use it for a creature that must stay at home in its own biome (Fulings in the Plains) but never reach the starter lands. Defaults: the Draugr/Wraith/Abomination/Blob/Stone Golem family, the Seeker (Mistlands), Charred (AshLands) and Fenring (Hildir) families, and every higher-tier hostile kept out of the Meadows and Black Forest: the Fuling family (vanilla sends packs of 3 hunting players there at night once Yagluth is dead), Skeleton (Meadows only, after Bonemass; Skeleton_Meadows is the native one and is left alone), drakes, Ulvs, ticks, Gjall, Voltures, Morgens, lava blobs and Fallen Valkyries. Tameables (Wolf, Lox, Asksvin) are deliberately not listed: a tamed cub growing up at night counts as a new spawn and would be deleted. Stops both creatures a player's game spawns and creatures the server spawns itself (e.g. NoodlesMcDoodles ServerRunsWorld). This list only acts at night; a creature that must be kept out by day as well goes in AlwaysBlockedCreatures below.");
             AlwaysBlockedCreatures = BindSynced(config, configSync, "7 - Night Spawns", "AlwaysBlockedCreatures", AlwaysBlockedDefaultCreatures, "Creatures stopped whenever they appear in the named biomes, DAY AND NIGHT (comma-separated, exact prefab names). Scoped entries only - Prefab:Biome|Biome - and a bare name is ignored with a warning, so a creature can never be removed from its home biome by a missing colon. Uses the same switch as the night list (NightSpawnBlockEnabled). Default: the Fuling family out of the Meadows and Black Forest around the clock. The night list alone let Fulings through by day: the Fuling raid spawns day and night anywhere round the players it targets (a raid centred in the Plains spills over the border), a Plains zone on a biome border spawns its Fulings on ground the map calls Meadows, and Fuling camps on a Plains edge place their villagers when the area is first visited. Fulings in the Plains are untouched. Add |Mountain to an entry to also stop the hunting packs of three vanilla sends at night in the mountains once Yagluth is dead (they run downhill at any player in reach). A biome here means what the map shows at the spot OR what the game's own spawn rule calls it: the two differ within about a zone (64 m) of a border, and either one being listed stops the creature. This stops spawns only: a Fuling that spawned in the Plains and walks or chases a player across the border is not touched. Empty = off.");
 
+            SpawnDefaultsStyle = BindLocal(config, "7 - Night Spawns", "SpawnDefaultsStyle", 0, "Internal: which shipped default lists this file's RaidBlockedEvents and NightSpawnBlockedCreatures have already been rebased to (1 = the 1.12.10 lists). Leave it alone - it only exists so a list you deliberately set back to an old default is not moved again on the next start.");
+
             MaxPlayerCount = BindSyncedInt(config, configSync, "8 - Player Cap", "MaxPlayerCount", 10, "Maximum concurrent connected players. Vanilla hardcodes 10; this can raise or lower it. On a crossplay (-crossplay) server, PlayFab's own lobby registration is separately hardcoded to 10 and cannot be raised by this or any mod - Steam-direct joins can exceed 10, but PlayFab/Xbox joins past the 10th are still rejected by PlayFab itself. A startup log warning appears if this is set above 10 while crossplay is active.", 1, 256);
             MaxPlayerCount.SettingChanged += (_, _) => Subsystems.WorldGovernor.PlayerCapGovernor.ApplySteamMaxPlayers("MaxPlayerCount changed");
             CrossplayLobbyGuardEnabled = BindLocal(config, "8 - Player Cap", "CrossplayLobbyGuardEnabled", true, "Crossplay (-crossplay) servers only. Vanilla registers the server as a PlayFab lobby and activates it (makes it findable by join code, name, IP and the server list) only after a join-code uniqueness check; when that check finds an ownerless lobby left behind by the previous run - the join code is the same every boot - vanilla throws, never activates, and nobody can join until a restart. With this on, that answer takes vanilla's own regenerate-join-code path instead and any other error in the check is retried. Does nothing on a Steam-only server. Read at use time; safe to edit while running.");
@@ -475,6 +478,43 @@ namespace Wonderland.Core
             MigrateLegacyConfig(config);
             MigrateDiscordTemplates(config);
             MigrateVacuumDefaults(config);
+            MigrateSpawnDefaults(config);
+        }
+
+        /// <summary>Highest spawn-list defaults style this build knows (SpawnDefaultsStyle). 1 = the 1.12.10 lists.</summary>
+        private const int CurrentSpawnDefaultsStyle = 1;
+
+        /// <summary>RaidBlockedEvents default through 1.12.9. Its "fulling" matched no raid: the Fuling raid is army_goblin.</summary>
+        private const string RaidDefaultEventsBefore11210 = "seeker,charred,fulling,gjall";
+
+        /// <summary>NightSpawnBlockedCreatures default through 1.12.9: no Fuling, drake or other starter-land entry.</summary>
+        private const string NightSpawnDefaultCreaturesBefore11210 =
+            "Draugr,Draugr_Elite,Wraith,Abomination,Deathsquito,Blob,BlobElite,StoneGolem,Seeker,SeekerBrood,SeekerBrute,SeekerQueen,Charred_Archer,Charred_Archer_Fader,Charred_Mage,Charred_Melee,Charred_Melee_Dyrnwyn,Charred_Melee_Fader,Charred_Twitcher,Charred_Twitcher_Summoned,Fenring,Fenring_Cultist,Fenring_Cultist_Hildir,Fenring_Cultist_Hildir_nochest";
+
+        /// <summary>
+        /// 1.12.10 changed both default lists and left servers updated in place on the old ones (BepInEx keeps the
+        /// file's value), so a server nobody edited by hand still let the Fuling raid through. Same rule as
+        /// MigrateDiscordTemplates: a list still holding its exact previous default belongs to the mod and follows
+        /// the new default; anything an admin changed is left alone. One-shot per style.
+        /// </summary>
+        private static void MigrateSpawnDefaults(ConfigFile config)
+        {
+            if (SpawnDefaultsStyle == null || SpawnDefaultsStyle.Value >= CurrentSpawnDefaultsStyle)
+            {
+                return;
+            }
+            int moved = 0;
+            if (SpawnDefaultsStyle.Value < 1) // 1.12.9 and earlier lists -> 1.12.10
+            {
+                moved += MoveOffOldDefault(RaidBlockedEvents, RaidDefaultEventsBefore11210);
+                moved += MoveOffOldDefault(NightSpawnBlockedCreatures, NightSpawnDefaultCreaturesBefore11210);
+            }
+            if (moved > 0)
+            {
+                WonderlandDebug.LogAlways($"[Config] {moved} of RaidBlockedEvents / NightSpawnBlockedCreatures were still on the default lists from before 1.12.10 and have been moved to the {WonderlandPlugin.ModVersion} defaults (the old raid list's 'fulling' never matched the Fuling raid, army_goblin) - edit them in sections 6 and 7 if you want a different list.");
+            }
+            SpawnDefaultsStyle.Value = CurrentSpawnDefaultsStyle;
+            config.Save();
         }
 
         /// <summary>Highest radii-defaults style this build knows (VacuumDefaultsStyle). 1 = 0.8.3: AutoHarvestRadius

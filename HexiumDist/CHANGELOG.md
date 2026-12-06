@@ -38,6 +38,11 @@
 - **An admin's `spawn Goblin` in the Meadows or Black Forest is removed at once, by day too** (it already was at night). Empty
   `AlwaysBlockedCreatures` for an event, then put it back.
 
+- **A server still on the raid and night-spawn lists from before 1.12.10 is moved to the current defaults at its first start.** 1.12.10
+  changed both defaults but left a server updated in place on the old ones, where `RaidBlockedEvents` was
+  `seeker,charred,fulling,gjall` (`fulling` matches no raid) and the night list held no Fuling. Only a list that still equals its old
+  default exactly is moved; a list an admin edited is left alone. `SpawnDefaultsStyle` (section 7, internal) records that it was done.
+
 ### Not covered
 - **This stops spawns, not walking.** A Fuling that spawned in the Plains and walks, or chases a player or a deer, across the border is
   left alone, and so is any Fuling already standing in the Meadows when 1.12.11 is installed.
