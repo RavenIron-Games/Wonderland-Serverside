@@ -1,5 +1,49 @@
 # Changelog
 
+## 1.12.11
+
+### Fixed
+- **Fulings still turned up in the Meadows and Black Forest.** 1.12.10 stopped them only at night and only where the exact biome at the
+  spawn point was Meadows or Black Forest. Read against the 1.0.32 game data, that left three ways in:
+  - **By day.** The Fuling raid (`army_goblin`: needs Moder dead and Yagluth alive, may start in Meadows, Black Forest or Plains) has three
+    spawners (`Goblin`, `GoblinBrute`, `GoblinShaman`) that run day and night, in any biome, 40-80 m round the players in the raid. Only
+    the raid's centre is biome-checked, so a raid centred in the Plains spawned across the border. The Plains day spawner
+    (`_SpawnList_base` #43) and the Goblin Plains alt biome (day and night, groups of 5-7) do the same from a border zone. Fuling camps
+    (`GoblinCamp2`, `StoneTower1/3`, `StoneHenge1-6`, `Ruin3`: biome Plains, biome area Everything, so Plains edges qualify) place their
+    villagers once, when the area is first visited, at any hour.
+  - **On a biome border.** The game's spawn rule does not use the exact biome. It uses the zone's four corner biomes
+    (`Heightmap.GetBiome`): a 64 m zone with four Meadows corners is Meadows all over, a mixed zone goes to the nearest corners. The map
+    and the HUD use the exact biome. The two differ up to a zone's width from any border, so a Meadows night pack could land on a strip
+    the old check called Plains, and pass.
+  - **A raid base on the border.** `RaidBlockedBiomes` was tested against the exact biome at the raid's centre only.
+- **Now:** the new `AlwaysBlockedCreatures` list stops its creatures day and night, and every biome test (night list, always list, raid
+  centre) asks both questions - the exact biome at the spot, and the zone-corner biome the game's spawn rule uses. Either one being
+  listed blocks. Fulings in the Plains are untouched.
+
+### Added
+- **`AlwaysBlockedCreatures`** (section `7 - Night Spawns`, same switch `NightSpawnBlockEnabled`, live-editable). Scoped entries only
+  (`Prefab:Biome|Biome`); a bare name is ignored with a warning, so a missing colon can never empty a creature's home biome. Default:
+  `Goblin:Meadows|BlackForest,GoblinArcher:Meadows|BlackForest,GoblinBrute:Meadows|BlackForest,GoblinShaman:Meadows|BlackForest`.
+  The setting is new, so an existing server gets this default on its first start with 1.12.11: nothing to copy by hand.
+  - Not on the default list: `GoblinBruteBros`, `GoblinBrute_Hildir`, `GoblinShaman_Hildir` (Hildir's quest bosses, from one-shot
+    spawners) and `GoblinDeepNorth`.
+  - Add `|Mountain` to stop the packs of three that vanilla sends hunting players at night in the mountains once Yagluth is dead
+    (`_SpawnList_base` #28: Meadows, Black Forest and Mountain, 5% every 3,000 s). They are not blocked there by default.
+
+### Changed
+- **A blocked biome now reaches about one zone (64 m) past its border on the map**, for the night list and the raid list too: a point
+  counts as Meadows when the map says so or when the game's spawn rule says so.
+- **A Fuling camp on a Plains edge loses the villagers that would stand on the Meadows or Black Forest side.** Camp spawners fire once;
+  a blocked villager does not come back.
+- **An admin's `spawn Goblin` in the Meadows or Black Forest is removed at once, by day too** (it already was at night). Empty
+  `AlwaysBlockedCreatures` for an event, then put it back.
+
+### Not covered
+- **This stops spawns, not walking.** A Fuling that spawned in the Plains and walks, or chases a player or a deer, across the border is
+  left alone, and so is any Fuling already standing in the Meadows when 1.12.11 is installed.
+- **Creatures another mod spawns its own way** are only seen when a player's game creates them (the server is told of every new
+  creature) or the server's own `SpawnSystem` does. A `CreatureSpawner` run by the server itself is not hooked.
+
 ## 1.12.10
 
 ### Fixed

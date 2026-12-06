@@ -26,6 +26,7 @@ namespace Wonderland.Subsystems.WorldGovernor
             StructureUpkeep.Initialize();
             WorldRatesEngine.OnWorldReady();
             PlayerCapGovernor.WarnIfCrossplayCapMismatch();
+            SpawnGovernor.ReportOnWorldReady();
         }
 
         public void OnUpdate()

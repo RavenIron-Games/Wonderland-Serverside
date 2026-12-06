@@ -6,7 +6,9 @@ using Wonderland.Core;
 namespace Wonderland.Subsystems.WorldGovernor
 {
     /// <summary>
-    /// Reactive night-spawn blocking in configured biomes. SpawnSystem.UpdateSpawning - vanilla's own
+    /// Reactive spawn blocking in configured biomes: a night list (NightSpawnBlockedCreatures) and a
+    /// day-and-night list (AlwaysBlockedCreatures); the rules themselves live in SpawnRules.cs.
+    /// SpawnSystem.UpdateSpawning - vanilla's own
     /// ambient-spawn driver - is gated on Player.m_localPlayer, so it runs on each connected player's
     /// own client, never on the dedicated server; there is nothing server-side to prevent there. What
     /// the server *does* see is every ZDO a client creates, the moment it arrives in ZDOMan.RPC_ZDOData.
@@ -85,7 +87,7 @@ namespace Wonderland.Subsystems.WorldGovernor
             {
                 return true;
             }
-            WonderlandDebug.LogInfo($"[SpawnGovernor] stopped '{critter.m_prefab.name}' spawning at {spawnPoint} (server-run spawner) - blocked nighttime tier in a blocked biome.");
+            WonderlandDebug.LogInfo($"[SpawnGovernor] stopped '{critter.m_prefab.name}' spawning at {spawnPoint} (server-run spawner) - on a blocked-creature list for this biome.");
             BarrkBot.BarrkBotStats.OnSpawnCulled();
             return false;
         }
@@ -103,111 +105,135 @@ namespace Wonderland.Subsystems.WorldGovernor
                 return;
             }
 
-            WonderlandDebug.LogInfo($"[SpawnGovernor] destroyed newly-spawned '{prefab.name}' at {zdo.GetPosition()} - blocked nighttime tier in a blocked biome.");
+            WonderlandDebug.LogInfo($"[SpawnGovernor] destroyed newly-spawned '{prefab.name}' at {zdo.GetPosition()} - on a blocked-creature list for this biome.");
             BarrkBot.BarrkBotStats.OnSpawnCulled();
             zdo.SetOwner(ZDOMan.GetSessionID());
             ZDOMan.instance.DestroyZDO(zdo);
         }
 
-        /// <summary>The one rule both paths share: enabled, night, a listed creature, in a biome that entry covers.</summary>
+        /// <summary>
+        /// The one rule both paths share: enabled, a listed creature (the day-and-night list, or the night
+        /// list while it is night), in a biome that entry covers. The name is tested first, so the biome
+        /// lookups only run for a creature that is on a list at all.
+        /// </summary>
         internal static bool ShouldBlock(string prefabName, Vector3 position)
         {
-            if (WonderlandConfig.NightSpawnBlockEnabled?.Value != true || !EnvMan.IsNight() || WorldGenerator.instance == null)
+            if (WonderlandConfig.NightSpawnBlockEnabled?.Value != true || WorldGenerator.instance == null)
             {
                 return false;
             }
-            if (!CurrentRules().Creatures.TryGetValue(prefabName, out Heightmap.Biome blockedIn))
+            SpawnRules rules = CurrentRules();
+            bool night = EnvMan.IsNight();
+            if (!rules.Lists(prefabName, night))
             {
                 return false;
             }
-            return (blockedIn & WorldGenerator.instance.GetBiome(position)) != 0;
+            return rules.Blocks(prefabName, BiomesAt(position), night);
         }
 
         /// <summary>
-        /// Parsed creature list. An entry is either a bare prefab name (blocked in every biome of
-        /// NightSpawnBlockedBiomes) or "Prefab:Biome|Biome" (blocked only in the biomes named after the
-        /// colon, whatever the shared list says). The scoped form exists because one shared biome list
-        /// cannot express "Fulings out of the Meadows but still at home in the Plains": the Plains is on
-        /// the shared list for the Seekers, Charred and Fenrings. Re-parsed only when either string changes.
+        /// Every biome a point counts as, as a mask: the exact biome at the point (what the map and the HUD
+        /// show, and all 1.12.10 looked at) OR the zone-corner biome vanilla's spawn test used for it (see
+        /// <see cref="ZoneBiome"/>). Either being listed blocks the creature: the first keeps a Plains spawn
+        /// off ground the map calls Meadows, the second catches a Meadows spawn on a strip the exact lookup
+        /// calls Plains. RaidGovernor uses the same mask for a raid's centre.
         /// </summary>
-        private sealed class Rules
+        internal static int BiomesAt(Vector3 position)
         {
-            public string CreatureSource = "";
-            public string BiomeSource = "";
-            public Heightmap.Biome DefaultBiomes;
-            public readonly Dictionary<string, Heightmap.Biome> Creatures = new Dictionary<string, Heightmap.Biome>(System.StringComparer.OrdinalIgnoreCase);
+            WorldGenerator generator = WorldGenerator.instance;
+            int mask = (int)generator.GetBiome(position);
+            int corner = ZoneCornerBiome(generator, position);
+            return mask | corner;
         }
 
-        private static Rules _rules = new Rules { CreatureSource = "\0", BiomeSource = "\0" };
+        /// <summary>
+        /// 0 when the sector grid cannot answer. GetBiomeSector hands back the shared placeholder sectors
+        /// while the biome data is missing or still generating (1.0.32 WorldGenerator.cs:845-878:
+        /// EmptyBlackForest / EmptyMeadows) - trusting one would call every point in the world Meadows and
+        /// delete the Plains' Fulings, so any placeholder corner means "exact biome only".
+        /// </summary>
+        private static int ZoneCornerBiome(WorldGenerator generator, Vector3 position)
+        {
+            try
+            {
+                float x0 = ZoneBiome.ZoneIndex(position.x) * ZoneBiome.ZoneSize - ZoneBiome.ZoneSize * 0.5f;
+                float z0 = ZoneBiome.ZoneIndex(position.z) * ZoneBiome.ZoneSize - ZoneBiome.ZoneSize * 0.5f;
+                BiomeSector s0 = generator.GetBiomeSector(x0, z0);
+                BiomeSector s1 = generator.GetBiomeSector(x0 + ZoneBiome.ZoneSize, z0);
+                BiomeSector s2 = generator.GetBiomeSector(x0, z0 + ZoneBiome.ZoneSize);
+                BiomeSector s3 = generator.GetBiomeSector(x0 + ZoneBiome.ZoneSize, z0 + ZoneBiome.ZoneSize);
+                if (IsPlaceholder(s0) || IsPlaceholder(s1) || IsPlaceholder(s2) || IsPlaceholder(s3))
+                {
+                    return 0;
+                }
+                return ZoneBiome.CornerVote((int)s0.Biome, (int)s1.Biome, (int)s2.Biome, (int)s3.Biome,
+                    ZoneBiome.Normalized(position.x), ZoneBiome.Normalized(position.z));
+            }
+            catch (System.Exception ex)
+            {
+                if (!_cornerLookupFailed)
+                {
+                    _cornerLookupFailed = true;
+                    WonderlandDebug.LogWarning($"[SpawnGovernor] zone-corner biome lookup failed ({ex.GetType().Name}: {ex.Message}) - using the exact biome only. Logged once.");
+                }
+                return 0;
+            }
+        }
 
-        private static Rules CurrentRules()
+        private static bool _cornerLookupFailed;
+
+        /// <summary>
+        /// One line at world start: what the two lists hold and whether the sector grid answers on this
+        /// machine. The zone-corner half of <see cref="BiomesAt"/> falls back to the exact biome in silence
+        /// when the grid is not there, so the boot log is where an admin (and the boot smoke) can see which
+        /// one is in force. Sampled at the world centre, which vanilla generation always makes Meadows.
+        /// </summary>
+        internal static void ReportOnWorldReady()
+        {
+            if (WonderlandConfig.NightSpawnBlockEnabled?.Value != true || WorldGenerator.instance == null)
+            {
+                return;
+            }
+            SpawnRules rules = CurrentRules();
+            int exact = (int)WorldGenerator.instance.GetBiome(Vector3.zero);
+            int corner = ZoneCornerBiome(WorldGenerator.instance, Vector3.zero);
+            string grid = corner != 0
+                ? $"zone-corner biome lookup OK (world centre: exact {(Heightmap.Biome)exact}, zone-corner {(Heightmap.Biome)corner})"
+                : $"zone-corner biome lookup NOT AVAILABLE yet (world centre: exact {(Heightmap.Biome)exact}) - exact biome only until the biome data is ready";
+            WonderlandDebug.LogAlways($"[SpawnGovernor] {rules.Night.Count} night-list and {rules.Always.Count} day-and-night creature entries ({string.Join(", ", rules.Always.Keys)}); {grid}.");
+        }
+
+        private static bool IsPlaceholder(BiomeSector sector)
+        {
+            return sector == null || ReferenceEquals(sector, BiomeSector.Empty) || ReferenceEquals(sector, BiomeSector.EmptyMeadows)
+                || ReferenceEquals(sector, BiomeSector.EmptyBlackForest) || ReferenceEquals(sector, BiomeSector.EmptyEdge);
+        }
+
+        /// <summary>
+        /// Parsed lists (see <see cref="SpawnRules"/> for the entry forms). Re-parsed only when one of the
+        /// three strings changes, so a cfg edit on the running server takes effect at the next spawn.
+        /// </summary>
+        private static SpawnRules _rules = new SpawnRules { NightSource = "\0", BiomeSource = "\0", AlwaysSource = "\0" };
+
+        private static SpawnRules CurrentRules()
         {
             string creatures = WonderlandConfig.NightSpawnBlockedCreatures?.Value ?? "";
             string biomes = WonderlandConfig.NightSpawnBlockedBiomes?.Value ?? "";
-            Rules current = _rules;
-            if (current.CreatureSource == creatures && current.BiomeSource == biomes)
+            string always = WonderlandConfig.AlwaysBlockedCreatures?.Value ?? "";
+            SpawnRules current = _rules;
+            if (current.NightSource == creatures && current.BiomeSource == biomes && current.AlwaysSource == always)
             {
                 return current;
             }
-            Rules parsed = Parse(creatures, biomes);
+            SpawnRules parsed = SpawnRules.Parse(creatures, biomes, always, BiomeByName, message => WonderlandDebug.LogWarning("[SpawnGovernor] " + message));
             _rules = parsed;
             return parsed;
         }
 
-        internal static Heightmap.Biome ParseBiomes(string list, char separator)
+        /// <summary>Heightmap.Biome by name, case-insensitive (a number works too, for a biome another mod added). 0 = not a biome.</summary>
+        internal static int BiomeByName(string name)
         {
-            Heightmap.Biome result = Heightmap.Biome.None;
-            foreach (string entry in list.Split(separator))
-            {
-                string name = entry.Trim();
-                if (name.Length > 0 && System.Enum.TryParse(name, true, out Heightmap.Biome parsed))
-                {
-                    result |= parsed;
-                }
-                else if (name.Length > 0)
-                {
-                    WonderlandDebug.LogWarning($"[SpawnGovernor] '{name}' is not a biome name - ignored. Use: Meadows, BlackForest, Swamp, Mountain, Plains, Mistlands, AshLands, DeepNorth, Ocean.");
-                }
-            }
-            return result;
-        }
-
-        private static Rules Parse(string creatures, string biomes)
-        {
-            var rules = new Rules
-            {
-                CreatureSource = creatures,
-                BiomeSource = biomes,
-                DefaultBiomes = ParseBiomes(biomes, ','),
-            };
-            foreach (string raw in creatures.Split(','))
-            {
-                string entry = raw.Trim();
-                if (entry.Length == 0)
-                {
-                    continue;
-                }
-                Heightmap.Biome scope = rules.DefaultBiomes;
-                int colon = entry.IndexOf(':');
-                if (colon >= 0)
-                {
-                    scope = ParseBiomes(entry.Substring(colon + 1), '|');
-                    entry = entry.Substring(0, colon).Trim();
-                    if (scope == Heightmap.Biome.None)
-                    {
-                        WonderlandDebug.LogWarning($"[SpawnGovernor] '{raw.Trim()}' names no valid biome after ':' - entry ignored.");
-                        continue;
-                    }
-                }
-                if (entry.Length == 0)
-                {
-                    continue;
-                }
-                // Stored resolved: a bare entry holds the shared biomes, a scoped one its own. A creature
-                // listed twice is blocked in the union of both.
-                rules.Creatures[entry] = rules.Creatures.TryGetValue(entry, out Heightmap.Biome existing) ? existing | scope : scope;
-            }
-            return rules;
+            return System.Enum.TryParse(name, true, out Heightmap.Biome parsed) ? (int)parsed : 0;
         }
     }
 }

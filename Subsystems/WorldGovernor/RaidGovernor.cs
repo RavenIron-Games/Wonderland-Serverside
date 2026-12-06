@@ -22,28 +22,31 @@ namespace Wonderland.Subsystems.WorldGovernor
                 return true;
             }
 
-            Heightmap.Biome biome = WorldGenerator.instance.GetBiome(pos);
-            if (!IsBiomeBlocked(biome))
-            {
-                return true;
-            }
-
             if (!IsEventBlocked(ev.m_name))
             {
                 return true;
             }
 
-            WonderlandDebug.LogInfo($"[RaidGovernor] blocked raid event '{ev.m_name}' in biome '{biome}'.");
+            // The raid's centre is a player's position. Same mask as the spawn block: the exact biome there,
+            // or the zone-corner biome the game's spawn rule uses, so a base within a zone of the border of a
+            // blocked biome counts as inside it (SpawnGovernor.BiomesAt).
+            int biomes = SpawnGovernor.BiomesAt(pos);
+            if (!IsBiomeBlocked(biomes))
+            {
+                return true;
+            }
+
+            WonderlandDebug.LogInfo($"[RaidGovernor] blocked raid event '{ev.m_name}' in biome '{(Heightmap.Biome)biomes}'.");
             BarrkBot.BarrkBotStats.OnRaidBlocked();
             return false;
         }
 
-        private static bool IsBiomeBlocked(Heightmap.Biome biome)
+        private static bool IsBiomeBlocked(int biomesAtPoint)
         {
             string list = WonderlandConfig.RaidBlockedBiomes?.Value ?? "";
             foreach (string entry in list.Split(','))
             {
-                if (System.Enum.TryParse(entry.Trim(), true, out Heightmap.Biome parsed) && parsed == biome)
+                if ((SpawnGovernor.BiomeByName(entry.Trim()) & biomesAtPoint) != 0)
                 {
                     return true;
                 }

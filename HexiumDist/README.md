@@ -2,7 +2,7 @@
 # 🌐 Wonderland
 
 ![WONDERLAND](https://img.shields.io/badge/WONDERLAND-THE_SERVER_DOES_THE_WORK-c9a227?style=for-the-badge&labelColor=1b1b1b)
-![VERSION](https://img.shields.io/badge/VERSION-1.12.10-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
+![VERSION](https://img.shields.io/badge/VERSION-1.12.11-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
 ![SERVER SIDE](https://img.shields.io/badge/SERVER--SIDE_ONLY-PLAYERS_STAY_VANILLA-1f4e79?style=for-the-badge&labelColor=1b1b1b)
 
 > *"The world levels up when the boss falls, and the head is hung on the stones. That is our ledger."*
@@ -146,7 +146,8 @@ And it governs: a progression ledger tied to the world's own boss kills, a vanil
 | 🏚️ **Structure upkeep** | player-built pieces are put back to full health — and the heal holds |
 | ⛵ **Boat upkeep** | a damaged raft, karve, longship or drakkar is repaired on its own schedule — moored, under sail, or under a serpent |
 | ⚔️ **Raids** | chosen high-tier raids never trigger in chosen biomes (Meadows and Black Forest by default) |
-| 🌙 **Night spawns** | hostile night spawns from a list are stopped, whether a player's game or the server spawned them — the Seeker, Charred and Fenring families by default, plus Fulings, drakes and other higher-tier hostiles kept out of the Meadows and Black Forest (`Goblin:Meadows|BlackForest` scopes an entry to its own biomes) |
+| 🌙 **Night spawns** | hostile night spawns from a list are stopped, whether a player's game or the server spawned them — the Seeker, Charred and Fenring families by default, plus drakes and other higher-tier hostiles kept out of the Meadows and Black Forest (`Hatchling:Meadows|BlackForest` scopes an entry to its own biomes) |
+| 🚫 **Fulings stay home** | a second list works day and night: Fulings never spawn in the Meadows or Black Forest — not from a raid next door, not on a biome border, not from a camp on the Plains' edge — and the Plains keep every one of theirs |
 | 👥 **Player cap** | raise or lower vanilla's 10-player limit — the server browser shows your cap too |
 
 <details>
@@ -156,7 +157,7 @@ And it governs: a progression ledger tied to the world's own boss kills, a vanil
 
 **Upkeep is a correction pass**, not a patch on the decay tick (which belongs to the player's game and could never fire reliably on a dedicated server). A fast pass runs round every connected player — the only ground that can have decayed — and a slow sweep covers the whole map. Each repair goes through the game's own repair message to the owning game, so the full health sticks after the next hit. World-generated ruins are left alone by default. Boats run on their own loop: one near a player is repaired through that player's game, one nobody is near is written by the server. Set the interval short for boats that are hard to sink, long for boats that merely do not rot, or switch it off.
 
-**Spawns are server decisions.** A creature is blocked only when its name **and** its biome are both on their lists. The defaults cover Meadows and Black Forest (draugr, draugr elite, wraith, abomination, deathsquito, blobs, stone golem) and the full Seeker, Charred and Fenring families in their own biomes — every prefab name checked against a live game data dump.
+**Spawns are server decisions.** A creature is blocked only when its name **and** its biome are both on their lists. The defaults cover Meadows and Black Forest (draugr, draugr elite, wraith, abomination, deathsquito, blobs, stone golem) and the full Seeker, Charred and Fenring families in their own biomes — every prefab name checked against a live game data dump. A second list, `AlwaysBlockedCreatures`, holds the creatures that must stay out by day as well: the Fuling family by default. Borders are judged generously — a spot counts as Meadows when the map says so *or* when the game's own spawn rule does, which reaches about a zone past the line. It stops spawns, not legs: a Fuling born in the Plains can still chase you across the border.
 
 **Crossplay lobby guard.** A crossplay server can come up registered but invisible — no join code, no server list — when PlayFab forgets who owned the previous run's lobby. Wonderland catches that reply and takes the game's own regenerate-the-code path, so the server comes up findable every time. `CrossplayLobbyGuardEnabled` turns it off; it does nothing on a Steam-only server.
 
@@ -381,7 +382,7 @@ Admins on `adminlist.txt` already get in with anything. For everyone else, set `
 | 4 - Sort | `SortEnabled` · `SortInterval` · `SortBatchSize` | merging stacks |
 | 5 - Container Rows | `ContainerRowsEnabled` · `ContainerRowMultiplier` · `ContainerRowsInterval` · `ContainerRowsBatchSize` · `ContainerRowsExcludedContainers` | deeper chests and ship holds |
 | 6 - Raids | `RaidBlockEnabled` · `RaidBlockedBiomes` · `RaidBlockedEvents` | blocked raids |
-| 7 - Night Spawns | `NightSpawnBlockEnabled` · `NightSpawnBlockedBiomes` · `NightSpawnBlockedCreatures` | blocked night spawns |
+| 7 - Night Spawns | `NightSpawnBlockEnabled` · `NightSpawnBlockedBiomes` · `NightSpawnBlockedCreatures` · `AlwaysBlockedCreatures` | blocked night spawns, and the day-and-night list |
 | 8 - Player Cap | `MaxPlayerCount` | the connection limit and the cap the server list shows (10) |
 | 9 - Structure Upkeep | `StructureUpkeepEnabled` · `StructureUpkeepInterval` · `StructureUpkeepPlayerRadius` · `StructureUpkeepSectorsPerSweep` · `StructureUpkeepPlayerBuiltOnly` | no decay |
 | 10 - Starter Grant | `StarterGrantEnabled` · `StarterKitItems` · `StarterBoatPrefab` · `StarterBoatSearchRadius` · `StarterBoatMapPin` | the kit and the boat |
