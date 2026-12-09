@@ -1,9 +1,15 @@
-<!-- README schema v2 -->
+<!-- README schema v3 -->
+<!-- README schema v3.1 -->
+<!-- README schema v4 -->
 # 🌐 Wonderland
 
-![WONDERLAND](https://img.shields.io/badge/WONDERLAND-THE_SERVER_DOES_THE_WORK-c9a227?style=for-the-badge&labelColor=1b1b1b)
-![VERSION](https://img.shields.io/badge/VERSION-1.12.11-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
-![SERVER SIDE](https://img.shields.io/badge/SERVER--SIDE_ONLY-PLAYERS_STAY_VANILLA-1f4e79?style=for-the-badge&labelColor=1b1b1b)
+![ᚹ WONDERLAND · THE SERVER DOES THE WORK](https://img.shields.io/badge/WONDERLAND-THE_SERVER_DOES_THE_WORK-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMyAxM1YxTDggNEwzIDciIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2UxY2I4OCIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D)
+![VERSION · 1.12.12](https://img.shields.io/badge/VERSION-1.12.12-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
+![SERVER-SIDE ONLY · PLAYERS STAY VANILLA](https://img.shields.io/badge/SERVER--SIDE_ONLY-PLAYERS_STAY_VANILLA-1f4e79?style=for-the-badge&labelColor=1b1b1b)
+
+| 🧲 **Vacuum** | 📐 **×2 rows** | 👑 **Ledger** | 🚪 **Vanilla only** |
+|:-:|:-:|:-:|:-:|
+| loot finds its chest | deeper chests, on vanilla | gear follows the bosses | modded clients kept out |
 
 > *"The world levels up when the boss falls, and the head is hung on the stones. That is our ledger."*
 
@@ -15,24 +21,20 @@ And it governs: a progression ledger tied to the world's own boss kills, a vanil
 
 ---
 
-![NEW IN 1.12.0](https://img.shields.io/badge/NEW_IN_1.12.0-THE_ALICE_LINK-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
+![ᛞ NEW IN 1.12.12 · NO HEAL UNDER ATTACK](https://img.shields.io/badge/NEW_IN_1.12.12-NO_HEAL_UNDER_ATTACK-8b1e1e?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMSAyVjEyTDkgMlYxMkwxIDIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2JmODM4MyIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D)
 
-**The server end of Alice — a small, optional companion mod for PC players. Wonderland behaves exactly the same with or without it.**
+**Buildings and boats under attack are no longer patched up mid-raid — once you ask for it.**
 
-| With Alice, a player can | |
+| You | It |
 |---|---|
-| **Craft, upgrade and build from the chests around them** | the server takes the materials — all of them or none — and holds them until the craft happens or is cancelled |
-| **See what the automation is doing** | why that smelter is not being fed, how big a grown chest really is |
-| **Switch fuel and ore separately** | per station, or every station around them at once, with a key press |
-| **Open a chest vanilla cannot** | after the same checks a chest makes: range, privacy, the guard stone |
-| **Tell the vacuum what each chest wants** | off, only a short list, a catch-all sink, or a shorter reach |
-| **Bring the item cache home** | with a key press instead of an emote |
+| **set** `StructureUpkeepQuietSeconds` **above 0** (300 suits a PvP server) | leaves a building or boat alone until it has gone that long without losing health, so a raid's damage adds up instead of being undone every pass |
+| **leave it at 0**, the default | upkeep repairs on every pass, exactly as before |
 
-🔌 **Off by default** — `AliceLinkEnabled` · 🧲 **A vacuum that asks first** — a stack moves the moment the player's game says it is not reaching for it · 🤖 **Three more BarrkBOT files**, each off by default · 🛡️ **A forged-sender check** — a message claiming to come from another player is dropped.
+Any loss counts — a hit from anyone, the piece's own owner included, or weather wear, which a server cannot tell from a hit.
 
 ---
 
-![BEFORE YOU INSTALL](https://img.shields.io/badge/BEFORE_YOU_INSTALL-READ_THIS-b8860b?style=for-the-badge&labelColor=1b1b1b)
+![ᚾ BEFORE YOU INSTALL · READ THIS](https://img.shields.io/badge/BEFORE_YOU_INSTALL-READ_THIS-b8860b?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNNSAxVjEzTTIgNUw4IDkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2Q3YmM3OCIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D)
 
 | | If… | Then… |
 |---|---|---|
@@ -45,7 +47,7 @@ And it governs: a progression ledger tied to the world's own boss kills, a vanil
 
 ---
 
-![I](https://img.shields.io/badge/I-THE_PROGRESSION_LEDGER-c9a227?style=for-the-badge&labelColor=1b1b1b)
+![ᛏ I · THE PROGRESSION LEDGER](https://img.shields.io/badge/I-THE_PROGRESSION_LEDGER-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNNSAxM1YxTTEgNUw1IDFMOSA1IiBmaWxsPSJub25lIiBzdHJva2U9IiNlMWNiODgiIHN0cm9rZS13aWR0aD0iMi40IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4%3D)
 
 **The world levels up when a boss falls. Gear from further along is caught.**
 
@@ -82,7 +84,7 @@ And it governs: a progression ledger tied to the world's own boss kills, a vanil
 
 ---
 
-![II](https://img.shields.io/badge/II-ITEMS_FIND_THEIR_WAY_HOME-1f4e79?style=for-the-badge&labelColor=1b1b1b)
+![ᚱ II · ITEMS FIND THEIR WAY HOME](https://img.shields.io/badge/II-ITEMS_FIND_THEIR_WAY_HOME-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMyAxM1YxTDggNEwzIDdMOCAxMyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZTFjYjg4IiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8%2BPC9zdmc%2B)
 
 **Nothing on the ground stays on the ground, and nothing is ever lost.**
 
@@ -109,7 +111,7 @@ And it governs: a progression ledger tied to the world's own boss kills, a vanil
 
 ---
 
-![III](https://img.shields.io/badge/III-DEEPER_CHESTS%2C_FED_FIRES-2e5e3a?style=for-the-badge&labelColor=1b1b1b)
+![ᚲ III · DEEPER CHESTS, FED FIRES](https://img.shields.io/badge/III-DEEPER_CHESTS%2C_FED_FIRES-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNOCAyTDMgN0w4IDEyIiBmaWxsPSJub25lIiBzdHJva2U9IiNlMWNiODgiIHN0cm9rZS13aWR0aD0iMi40IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4%3D)
 
 **Twice the rows in every chest, and stations that feed themselves.**
 
@@ -136,14 +138,14 @@ And it governs: a progression ledger tied to the world's own boss kills, a vanil
 
 ---
 
-![IV](https://img.shields.io/badge/IV-A_KINDER_WORLD-c9a227?style=for-the-badge&labelColor=1b1b1b)
+![ᛒ IV · A KINDER WORLD](https://img.shields.io/badge/IV-A_KINDER_WORLD-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMyAxVjEzTTMgMUw4IDRMMyA3TDggMTBMMyAxMyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZTFjYjg4IiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8%2BPC9zdmc%2B)
 
 **A boat on day one, buildings that never rot, and nights that stay in their biome.**
 
 | | |
 |---|---|
 | 🎁 **Starter grant** | every new character gets a one-time kit and a labelled boat, sited in open water facing the sea, with a map pin |
-| 🏚️ **Structure upkeep** | player-built pieces are put back to full health — and the heal holds |
+| 🏚️ **Structure upkeep** | player-built pieces are put back to full health — and the heal holds; with the repair hold on, not while they are under attack |
 | ⛵ **Boat upkeep** | a damaged raft, karve, longship or drakkar is repaired on its own schedule — moored, under sail, or under a serpent |
 | ⚔️ **Raids** | chosen high-tier raids never trigger in chosen biomes (Meadows and Black Forest by default) |
 | 🌙 **Night spawns** | hostile night spawns from a list are stopped, whether a player's game or the server spawned them — the Seeker, Charred and Fenring families by default, plus drakes and other higher-tier hostiles kept out of the Meadows and Black Forest (`Hatchling:Meadows|BlackForest` scopes an entry to its own biomes) |
@@ -155,7 +157,7 @@ And it governs: a progression ledger tied to the world's own boss kills, a vanil
 
 **The starter grant happens once per world.** The record is a world key per character, saved inside the world file, so it survives reconnects, restarts and backup restores. Kit contents, hull type and how far to search for water are all settings.
 
-**Upkeep is a correction pass**, not a patch on the decay tick (which belongs to the player's game and could never fire reliably on a dedicated server). A fast pass runs round every connected player — the only ground that can have decayed — and a slow sweep covers the whole map. Each repair goes through the game's own repair message to the owning game, so the full health sticks after the next hit. World-generated ruins are left alone by default. Boats run on their own loop: one near a player is repaired through that player's game, one nobody is near is written by the server. Set the interval short for boats that are hard to sink, long for boats that merely do not rot, or switch it off.
+**Upkeep is a correction pass**, not a patch on the decay tick (which belongs to the player's game and could never fire reliably on a dedicated server). A fast pass runs round every connected player — the only ground that can have decayed — and a slow sweep covers the whole map. Each repair goes through the game's own repair message to the owning game, so the full health sticks after the next hit. World-generated ruins are left alone by default. With `StructureUpkeepQuietSeconds` above 0 the pass skips any piece or boat that lost health within that many seconds, so a raid's damage adds up; the server sees every loss as it arrives from the piece's owner, a hit from that owner included. Boats run on their own loop: one near a player is repaired through that player's game, one nobody is near is written by the server. Set the interval short for boats that are hard to sink, long for boats that merely do not rot, or switch it off.
 
 **Spawns are server decisions.** A creature is blocked only when its name **and** its biome are both on their lists. The defaults cover Meadows and Black Forest (draugr, draugr elite, wraith, abomination, deathsquito, blobs, stone golem) and the full Seeker, Charred and Fenring families in their own biomes — every prefab name checked against a live game data dump. A second list, `AlwaysBlockedCreatures`, holds the creatures that must stay out by day as well: the Fuling family by default. Borders are judged generously — a spot counts as Meadows when the map says so *or* when the game's own spawn rule does, which reaches about a zone past the line. It stops spawns, not legs: a Fuling born in the Plains can still chase you across the border. And it keeps watch: every few minutes the log names any Fuling standing where it should not be and how it got there — a night pack, a raid, or a wanderer — without touching it.
 
@@ -165,7 +167,7 @@ And it governs: a progression ledger tied to the world's own boss kills, a vanil
 
 ---
 
-![V](https://img.shields.io/badge/V-RATES_AND_BLESSINGS-5b2c83?style=for-the-badge&labelColor=1b1b1b)
+![ᛊ V · RATES AND BLESSINGS](https://img.shields.io/badge/V-RATES_AND_BLESSINGS-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNNyAxTDIgNkw4IDhMMyAxMyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZTFjYjg4IiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8%2BPC9zdmc%2B)
 
 **Carry more, tire less — with vanilla's own buffs, not invented ones.**
 
@@ -205,7 +207,7 @@ The three run-speed effects on by default make **+40% at the helm** and +30% on 
 
 ---
 
-![VI](https://img.shields.io/badge/VI-PLAYERS_STEER_IT_BY_EMOTE-1f4e79?style=for-the-badge&labelColor=1b1b1b)
+![ᚨ VI · PLAYERS STEER IT BY EMOTE](https://img.shields.io/badge/VI-PLAYERS_STEER_IT_BY_EMOTE-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMyAxM1YxTTMgMUw4IDVNMyA1TDggOSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZTFjYjg4IiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8%2BPC9zdmc%2B)
 
 **From any vanilla game, on any platform — from the emote wheel, or typed in chat.**
 
@@ -224,7 +226,7 @@ A vanilla game never sends a custom slash command to a server — it runs it loc
 
 ---
 
-![VII](https://img.shields.io/badge/VII-SECURITY_AND_ANTI--CHEAT-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
+![ᛉ VII · SECURITY AND FAIR PLAY](https://img.shields.io/badge/VII-SECURITY_AND_FAIR_PLAY-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNNSAxM1YxTTUgNkwxIDJNNSA2TDkgMiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZTFjYjg4IiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8%2BPC9zdmc%2B)
 
 **Split honestly between what a server can enforce and what it can only watch.**
 
@@ -258,7 +260,7 @@ A vanilla game never sends a custom slash command to a server — it runs it loc
 
 ---
 
-![VIII](https://img.shields.io/badge/VIII-DISCORD_%C2%B7_HEARTBEAT_%C2%B7_BARRKBOT-5b2c83?style=for-the-badge&labelColor=1b1b1b)
+![ᛇ VIII · DISCORD · HEARTBEAT · BARRKBOT](https://img.shields.io/badge/VIII-DISCORD_%C2%B7_HEARTBEAT_%C2%B7_BARRKBOT-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNNSAxVjEzTTUgMUw4IDRNNSAxM0wyIDEwIiBmaWxsPSJub25lIiBzdHJva2U9IiNlMWNiODgiIHN0cm9rZS13aWR0aD0iMi40IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4%3D)
 
 **Your community knows what the server is doing.**
 
@@ -286,7 +288,7 @@ A vanilla game never sends a custom slash command to a server — it runs it loc
 
 ---
 
-![IX](https://img.shields.io/badge/IX-ALICE%2C_THE_OPTIONAL_COMPANION-5b2c83?style=for-the-badge&labelColor=1b1b1b)
+![ᛜ IX · ALICE, THE OPTIONAL COMPANION](https://img.shields.io/badge/IX-ALICE%2C_THE_OPTIONAL_COMPANION-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNNSAxTDkgN0w1IDEzTDEgN1oiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2UxY2I4OCIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D)
 
 **More for the PC players who want it — nothing taken from anyone who does not.**
 
@@ -311,7 +313,7 @@ A vanilla game never sends a custom slash command to a server — it runs it loc
 
 ---
 
-![THE TOOLBOX](https://img.shields.io/badge/THE_TOOLBOX-QUICK_START_%C2%B7_EMOTES_%C2%B7_HOW--TO-1b1b1b?style=for-the-badge&labelColor=8b1e1e)
+![ᚠ THE TOOLBOX · QUICK START · EMOTES · HOW-TO](https://img.shields.io/badge/THE_TOOLBOX-QUICK_START_%C2%B7_EMOTES_%C2%B7_HOW--TO-5b2c83?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMyAxM1YxTTMgNUw4IDFNMyA5TDggNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYTQ4YWJhIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8%2BPC9zdmc%2B)
 
 **First ten minutes:** install it on the server → start the server once → join with an ordinary game and make a new character (kit, boat and map pin) → drop wood near a chest that holds wood → put coal and ore in chests beside a smelter → read `wonderland_security.log`.
 
@@ -344,7 +346,7 @@ Admins on `adminlist.txt` already get in with anything. For everyone else, set `
 
 ---
 
-![MULTIPLAYER](https://img.shields.io/badge/MULTIPLAYER-EVERY_PLATFORM%2C_NO_INSTALL-1f4e79?style=for-the-badge&labelColor=1b1b1b)
+![ᚷ MULTIPLAYER · EVERY PLATFORM, NO INSTALL](https://img.shields.io/badge/MULTIPLAYER-EVERY_PLATFORM%2C_NO_INSTALL-1f4e79?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMSAxTDkgMTNNOSAxTDEgMTMiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzgzOWRiNSIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D)
 
 | Works for every vanilla player | Needs only the server | Needs Alice on the player's PC |
 |---|---|---|
@@ -354,7 +356,7 @@ Admins on `adminlist.txt` already get in with anything. For everyone else, set `
 
 ---
 
-![COMPATIBILITY](https://img.shields.io/badge/COMPATIBILITY-WHAT_GETS_IN-2e5e3a?style=for-the-badge&labelColor=1b1b1b)
+![ᛗ COMPATIBILITY · WHAT GETS IN](https://img.shields.io/badge/COMPATIBILITY-WHAT_GETS_IN-2e5e3a?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMSAxM1YxTDkgN005IDEzVjFMMSA3IiBmaWxsPSJub25lIiBzdHJva2U9IiM4Y2E2OTIiIHN0cm9rZS13aWR0aD0iMi40IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4%3D)
 
 | Mod or game | |
 |---|---|
@@ -363,11 +365,11 @@ Admins on `adminlist.txt` already get in with anything. For everyone else, set `
 | **Alice** | The optional PC companion; off until you enable the link. |
 | **BarrkBOT** | Reads the export files. |
 | **Crossplay** | Steam, Xbox and PlayFab players all get the identical experience. |
-| **The game** | Built against the current dedicated-server assemblies and booted on a real Linux dedicated server every release. Where the game reshaped an API, the shape is detected at startup and the log says which path it took. |
+| **The game** | Built against the current dedicated-server assemblies and booted on a real dedicated server every release. Where the game reshaped an API, the shape is detected at startup and the log says which path it took. |
 
 ---
 
-![SETTINGS](https://img.shields.io/badge/SETTINGS-LIVE_%C2%B7_NO_RESTART-b8860b?style=for-the-badge&labelColor=1b1b1b)
+![ᛚ SETTINGS · LIVE · NO RESTART](https://img.shields.io/badge/SETTINGS-LIVE_%C2%B7_NO_RESTART-b8860b?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMyAxM1YxTDggNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZDdiYzc4IiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8%2BPC9zdmc%2B)
 
 `BepInEx/config/wubarrk.wonderland.cfg`, in numbered sections, every entry described in the file with its unit and range. **Edits are picked up live**: the file is checked every 5 seconds — no restart. Settings from an older release carry over wherever the idea still exists; anything tied to a removed feature is logged once and dropped.
 
@@ -384,7 +386,7 @@ Admins on `adminlist.txt` already get in with anything. For everyone else, set `
 | 6 - Raids | `RaidBlockEnabled` · `RaidBlockedBiomes` · `RaidBlockedEvents` | blocked raids |
 | 7 - Night Spawns | `NightSpawnBlockEnabled` · `NightSpawnBlockedBiomes` · `NightSpawnBlockedCreatures` · `AlwaysBlockedCreatures` · `BlockedCreatureWatchMinutes` | blocked night spawns, the day-and-night list, and its log-only watch |
 | 8 - Player Cap | `MaxPlayerCount` | the connection limit and the cap the server list shows (10) |
-| 9 - Structure Upkeep | `StructureUpkeepEnabled` · `StructureUpkeepInterval` · `StructureUpkeepPlayerRadius` · `StructureUpkeepSectorsPerSweep` · `StructureUpkeepPlayerBuiltOnly` | no decay |
+| 9 - Structure Upkeep | `StructureUpkeepEnabled` · `StructureUpkeepInterval` · `StructureUpkeepPlayerRadius` · `StructureUpkeepSectorsPerSweep` · `StructureUpkeepPlayerBuiltOnly` · `StructureUpkeepQuietSeconds` | no decay, and the repair hold (no heal under attack) |
 | 10 - Starter Grant | `StarterGrantEnabled` · `StarterKitItems` · `StarterBoatPrefab` · `StarterBoatSearchRadius` · `StarterBoatMapPin` | the kit and the boat |
 | 12 - Security | `ModEnforcementEnabled` · `ModEnforcementKick` · `ModEnforcementKickMessage` · `ModEnforcementAdminBypass` · `ModEnforcementActiveProbe` · `ModEnforcementInspectRoutedRpc` · `ModEnforcementStrictVersion` · `ModEnforcementUseIncompatibleVersion` | the vanilla-only door |
 | 12 - Security | `MaxAllowedTier` · `ProgressionItemExemptions` · `EquipmentGuardEnabled` · `EquipmentGuardInterval` · `EquipmentGuardEnforceQuality` · `EquipmentGuardKick` · `EquipmentGuardKickGraceSeconds` · `EquipmentGuardKickMessage` · `GuardsAcceptUnverifiedBuild` · `SecurityWebhookUrl` · `SecurityWebhookMention` · `SecurityWebhookCooldownSeconds` · `EquipmentGuardAdminBypass` · `BannedItemsList` | the ledger and equipment surveillance |
@@ -418,8 +420,33 @@ Admins on `adminlist.txt` already get in with anything. For everyone else, set `
 
 ---
 
-![CREDITS](https://img.shields.io/badge/CREDITS-THANK_YOU-1b1b1b?style=for-the-badge&labelColor=c9a227)
+![ᛟ CREDITS · THANK YOU](https://img.shields.io/badge/CREDITS-THANK_YOU-1b1b1b?style=for-the-badge&labelColor=c9a227&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMiAxM0w4IDZMNSAyTDIgNkw4IDEzIiBmaWxsPSJub25lIiBzdHJva2U9IiMxYjFiMWIiIHN0cm9rZS13aWR0aD0iMi40IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4%3D)
 
 **Needs:** **BepInExPack Valheim** `5.4.2360` — the mod loader · **JsonDotNET** `13.0.4` — declared so mod managers install it; the game ships its own copy, which is enough. ServerSync by blaxxun is compiled in; there is nothing else to download. Nothing on the client, ever.
 
-*Made by Wubarrk — [ravenirongames.com](https://ravenirongames.com/). Bug reports welcome on [Discord](https://discord.gg/GTTCnGS6Ym).*
+*Made by Wubarrk — [wubarrk.rossgilsonlabs.dev](https://wubarrk.rossgilsonlabs.dev/). Bug reports welcome on [Discord](https://discord.gg/GTTCnGS6Ym).*
+
+<details>
+<summary>ᛟ <b>The runes on this page</b>: every banner is sealed with one</summary>
+
+| Rune | Means | Seals |
+|---|---|---|
+| ![ᚹ Wunjo](https://img.shields.io/badge/-WUNJO-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMyAxM1YxTDggNEwzIDciIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2UxY2I4OCIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D) | joy, fellowship | the name: the server does the work, and the players are glad of it |
+| ![ᛞ Dagaz](https://img.shields.io/badge/-DAGAZ-8b1e1e?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMSAyVjEyTDkgMlYxMkwxIDIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2JmODM4MyIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D) | dawn, a new day | what is new |
+| ![ᚾ Nauthiz](https://img.shields.io/badge/-NAUTHIZ-b8860b?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNNSAxVjEzTTIgNUw4IDkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2Q3YmM3OCIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D) | need, what must be | what you need to know first |
+| ![ᛏ Tiwaz](https://img.shields.io/badge/-TIWAZ-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNNSAxM1YxTTEgNUw1IDFMOSA1IiBmaWxsPSJub25lIiBzdHJva2U9IiNlMWNiODgiIHN0cm9rZS13aWR0aD0iMi40IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4%3D) | Tyr, law and justice | the progression ledger |
+| ![ᚱ Raidho](https://img.shields.io/badge/-RAIDHO-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMyAxM1YxTDggNEwzIDdMOCAxMyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZTFjYjg4IiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8%2BPC9zdmc%2B) | the ride, the road | items finding their way home |
+| ![ᚲ Kenaz](https://img.shields.io/badge/-KENAZ-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNOCAyTDMgN0w4IDEyIiBmaWxsPSJub25lIiBzdHJva2U9IiNlMWNiODgiIHN0cm9rZS13aWR0aD0iMi40IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4%3D) | the torch, light in the dark | deeper chests and fed fires |
+| ![ᛒ Berkano](https://img.shields.io/badge/-BERKANO-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMyAxVjEzTTMgMUw4IDRMMyA3TDggMTBMMyAxMyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZTFjYjg4IiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8%2BPC9zdmc%2B) | the birch, growth | a kinder world |
+| ![ᛊ Sowilo](https://img.shields.io/badge/-SOWILO-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNNyAxTDIgNkw4IDhMMyAxMyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZTFjYjg4IiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8%2BPC9zdmc%2B) | the sun, victory | rates and blessings |
+| ![ᚨ Ansuz](https://img.shields.io/badge/-ANSUZ-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMyAxM1YxTTMgMUw4IDVNMyA1TDggOSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZTFjYjg4IiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8%2BPC9zdmc%2B) | Odin's word, a message | players steering it by emote |
+| ![ᛉ Algiz](https://img.shields.io/badge/-ALGIZ-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNNSAxM1YxTTUgNkwxIDJNNSA2TDkgMiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZTFjYjg4IiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8%2BPC9zdmc%2B) | the elk, protection | security and fair play |
+| ![ᛇ Eihwaz](https://img.shields.io/badge/-EIHWAZ-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNNSAxVjEzTTUgMUw4IDRNNSAxM0wyIDEwIiBmaWxsPSJub25lIiBzdHJva2U9IiNlMWNiODgiIHN0cm9rZS13aWR0aD0iMi40IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4%3D) | the yew, endurance | Discord, the heartbeat and BarrkBOT |
+| ![ᛜ Ingwaz](https://img.shields.io/badge/-INGWAZ-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNNSAxTDkgN0w1IDEzTDEgN1oiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2UxY2I4OCIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D) | the seed, a thing complete | Alice, the optional companion |
+| ![ᚠ Fehu](https://img.shields.io/badge/-FEHU-5b2c83?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMyAxM1YxTTMgNUw4IDFNMyA5TDggNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYTQ4YWJhIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8%2BPC9zdmc%2B) | cattle, wealth earned | the toolbox |
+| ![ᚷ Gebo](https://img.shields.io/badge/-GEBO-1f4e79?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMSAxTDkgMTNNOSAxTDEgMTMiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzgzOWRiNSIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D) | the gift, give and take | multiplayer |
+| ![ᛗ Mannaz](https://img.shields.io/badge/-MANNAZ-2e5e3a?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMSAxM1YxTDkgN005IDEzVjFMMSA3IiBmaWxsPSJub25lIiBzdHJva2U9IiM4Y2E2OTIiIHN0cm9rZS13aWR0aD0iMi40IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4%3D) | humankind, the folk | compatibility |
+| ![ᛚ Laguz](https://img.shields.io/badge/-LAGUZ-b8860b?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMyAxM1YxTDggNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZDdiYzc4IiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8%2BPC9zdmc%2B) | water, the flow | the settings |
+| ![ᛟ Othala](https://img.shields.io/badge/-OTHALA-1b1b1b?style=for-the-badge&labelColor=c9a227&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMiAxM0w4IDZMNSAyTDIgNkw4IDEzIiBmaWxsPSJub25lIiBzdHJva2U9IiMxYjFiMWIiIHN0cm9rZS13aWR0aD0iMi40IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4%3D) | the homestead, heritage | the credits |
+
+</details>

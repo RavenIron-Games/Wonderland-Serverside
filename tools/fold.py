@@ -118,6 +118,37 @@ def check_pdb(built_dll: pathlib.Path) -> pathlib.Path:
     return pdb
 
 
+def libs_tools() -> pathlib.Path:
+    root = pathlib.Path(__file__).resolve().parent.parent
+    libs = next((p for p in (root.parent / "libs-Tools", root.parent.parent / "libs-Tools") if (p / "readme-forge").is_dir()), None)
+    if libs is None:
+        raise SystemExit("fold: FAILED - no libs-Tools/readme-forge beside the repo")
+    return libs
+
+
+def forge_readme(dist: pathlib.Path, check_badges: bool) -> None:
+    """README schema v4.1.2: the store page is forged from README.src.md every fold, never edited by hand (added 1.12.12)."""
+    import subprocess
+    root = pathlib.Path(__file__).resolve().parent.parent
+    cmd = [sys.executable, "-I", "-X", "utf8", str(libs_tools() / "readme-forge" / "forge_readme.py"), str(root / "README.src.md"),
+           str(dist / "README.md"), "--manifest", str(dist / "manifest.json"), "--code-root", str(root), "--schema", "4"]
+    if check_badges:
+        cmd.append("--check-badges")
+    if subprocess.run(cmd).returncode != 0:
+        raise SystemExit("fold: FAILED - the forge did not write README.md (its reasons are above)")
+    lines = (dist / "README.md").read_text(encoding="utf-8").splitlines()
+    if len(lines) < 3 or lines[2] != "<!-- README schema v4 -->":
+        raise SystemExit("fold: FAILED - the forged README.md does not carry the v4 marker on its third line")
+
+
+def check_store_texts(zip_path: pathlib.Path) -> None:
+    """README schema v4.1.1/v4.1.2 rules 3 and 4, on the zip itself: both stores get this one zip."""
+    import subprocess
+    cmd = [sys.executable, "-I", "-X", "utf8", str(libs_tools() / "readme-forge" / "check_store_texts.py"), str(zip_path)]
+    if subprocess.run(cmd).returncode != 0:
+        raise SystemExit("fold: FAILED - the zip's README.md or CHANGELOG.md breaks README schema v4.1.2 (see above)")
+
+
 def stage_dll(built_dll: pathlib.Path, dist: pathlib.Path) -> pathlib.Path:
     staged = dist / "plugins" / built_dll.name
     staged.parent.mkdir(parents=True, exist_ok=True)
@@ -155,6 +186,7 @@ def main() -> int:
     ap.add_argument("--version", default=None, help="Version to pack (defaults to manifest.json version)")
     ap.add_argument("--dist", type=pathlib.Path, default=pathlib.Path(__file__).parent.parent / "HexiumDist")
     ap.add_argument("--dll", type=pathlib.Path, default=pathlib.Path(__file__).parent.parent / "bin" / "Release" / "net472" / "Wonderland.dll")
+    ap.add_argument("--check-badges", action="store_true", help="have the forge fetch every badge (200 and SVG wanted)")
     args = ap.parse_args()
 
     dist = args.dist.resolve()
@@ -178,10 +210,11 @@ def main() -> int:
         version = "0.10.4"
 
     stamp_manifest(manifest_file, version)
+    forge_readme(dist, args.check_badges)
     pdb = check_pdb(dll)
     staged = stage_dll(dll, dist)
     shutil.copy2(pdb, staged.with_suffix(".pdb"))
-    pack(dist, version, staged)
+    check_store_texts(pack(dist, version, staged))
     return 0
 
 

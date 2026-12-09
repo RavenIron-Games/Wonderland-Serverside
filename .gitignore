@@ -12,3 +12,5 @@ HexiumDist/*-v*/
 
 # Server logs copied in for diagnosis - never part of the mod
 *.log
+
+__pycache__/

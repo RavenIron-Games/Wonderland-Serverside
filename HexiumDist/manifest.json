@@ -1,8 +1,8 @@
 {
     "name": "Wonderland",
-    "version_number": "1.12.11",
-    "website_url": "https://ravenirongames.com/",
-    "description": "Server-side only: players stay vanilla on any platform, crossplay included. Self-filling chests and stations, auto-harvest, world rules, guards and Discord feeds. Pair it with Alice on PC to craft from chests and steer the automation.",
+    "version_number": "1.12.12",
+    "website_url": "https://wubarrk.rossgilsonlabs.dev/",
+    "description": "Server-side only: players stay vanilla on any platform, crossplay included. Self-filling chests and stations, auto-harvest, world rules, fair-play enforcement and Discord feeds. Pair it with Alice on PC to craft from chests and steer the automation.",
     "dependencies": [
         "denikson-BepInExPack_Valheim-5.4.2360",
         "ValheimModding-JsonDotNET-13.0.4"

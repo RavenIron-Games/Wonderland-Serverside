@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "no_visuals": {
+    "kind": "server-only",
+    "reason": "Runs on the dedicated server only; no player installs it. What a player sees is the game's own interface: chat and centre-screen messages, the kick screen. README schema v4.1.2 rule 5 (the owner, 2026-12-09): a server-side mod never has to show client-side images."
+  }
+}

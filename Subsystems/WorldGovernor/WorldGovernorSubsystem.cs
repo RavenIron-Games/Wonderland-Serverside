@@ -18,6 +18,7 @@ namespace Wonderland.Subsystems.WorldGovernor
             SubsystemRegistry.SafePatch(harmony, typeof(PlayerCapGovernor));
             SubsystemRegistry.SafePatch(harmony, typeof(CrossplayLobbyGuard));
             SubsystemRegistry.SafePatch(harmony, typeof(WorldRatesPatches));
+            SubsystemRegistry.SafePatch(harmony, typeof(RepairHold.Patch_ZDO_Deserialize_RepairHold));
             WorldRatesEngine.Initialize();
         }
 

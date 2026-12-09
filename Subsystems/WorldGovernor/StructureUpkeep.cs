@@ -54,6 +54,19 @@ namespace Wonderland.Subsystems.WorldGovernor
 
         private static int _broadcastBudget;
         private static int _broadcastsClipped;
+        private static int _held;
+
+        /// <summary>Is this prefab hash a WearNTear piece upkeep knows (boats included)? Read by RepairHold per incoming ZDO.</summary>
+        public static bool IsTracked(int prefabHash)
+        {
+            return prefabHash != 0 && _baseHealth.ContainsKey(prefabHash);
+        }
+
+        /// <summary>The piece's full health as its own game has it (base x world level), or 0 for an untracked prefab.</summary>
+        public static float MaxHealth(int prefabHash)
+        {
+            return _baseHealth.TryGetValue(prefabHash, out float baseHealth) ? baseHealth * WorldLevelMultiplier() : 0f;
+        }
 
         public static void Initialize()
         {
@@ -61,6 +74,7 @@ namespace Wonderland.Subsystems.WorldGovernor
             _shipPrefabHashes.Clear();
             _sweep = null;
             _boatSweep = null;
+            RepairHold.Reset();
             if (ZNetScene.instance == null)
             {
                 return;
@@ -97,6 +111,7 @@ namespace Wonderland.Subsystems.WorldGovernor
             {
                 return;
             }
+            RepairHold.OnUpdate(dt);
             UpdateBoats(dt);
             if (WonderlandConfig.StructureUpkeepEnabled?.Value != true)
             {
@@ -112,20 +127,24 @@ namespace Wonderland.Subsystems.WorldGovernor
 
             _broadcastBudget = MaxHealthBroadcastsPerSweep;
             _broadcastsClipped = 0;
+            _held = 0;
             float multiplier = WorldLevelMultiplier();
             bool playerBuiltOnly = WonderlandConfig.StructureUpkeepPlayerBuiltOnly?.Value != false;
 
             int nearPlayers = RepairAroundPlayers(multiplier, playerBuiltOnly);
             int background = RepairFromBackgroundSweep(multiplier, playerBuiltOnly);
 
-            if (nearPlayers + background > 0)
+            if (nearPlayers + background > 0 || _held > 0)
             {
                 string clipped = _broadcastsClipped > 0
                     ? $"; {_broadcastsClipped} kept stale visuals until their zone reloads (broadcast cap)"
                     : "";
+                string held = _held > 0
+                    ? $"; {_held} left alone, damaged within the last {WonderlandConfig.StructureUpkeepQuietSeconds?.Value ?? 0f:0} s (repair hold)"
+                    : "";
                 WonderlandDebug.LogInfo(
                     $"[StructureUpkeep] repaired {nearPlayers + background} piece(s): " +
-                    $"{nearPlayers} near players, {background} from the background sweep{clipped}.");
+                    $"{nearPlayers} near players, {background} from the background sweep{clipped}{held}.");
             }
         }
 
@@ -172,6 +191,10 @@ namespace Wonderland.Subsystems.WorldGovernor
             if (current >= max - 0.01f)
             {
                 return false;
+            }
+            if (RepairHold.IsHeld(zdo))
+            {
+                return false; // hit (or worn) within the quiet window: a boat under attack is not refitted mid-fight
             }
             string name = ZNetScene.instance != null ? ZNetScene.instance.GetPrefab(zdo.GetPrefab())?.name ?? "ship" : "ship";
 
@@ -283,6 +306,11 @@ namespace Wonderland.Subsystems.WorldGovernor
             if (current >= max - 0.01f)
             {
                 return false;
+            }
+            if (RepairHold.IsHeld(zdo))
+            {
+                _held++;
+                return false; // lost health within the quiet window: a raid's damage must be allowed to add up
             }
 
             // No SetOwner here, deliberately. ZDO.Set needs no ownership - it writes through
