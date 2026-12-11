@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.13.0] - Bees, Bags and Tidy Chests
+
+### Added
+- **Beehives can work in biomes the game refuses** (new section `21 - Beehives`, synced, live-editable, **default off**).
+  `BeehivesAnywhere` switches it on; `BeehiveBiomes` says where (`All`, or a list of biomes).
+  - **Nobody needs a client mod.** The biome test runs in the player's game and cannot be changed from a server, so the server makes the
+    honey itself, at the hive's own speed and cap (AzuMiscPatches' honey settings are followed). Players collect it as usual. An empty
+    hive there still says the bees don't like the biome, and the server cannot see roofs, so the open-space rule is not applied.
+  - **With Alice 0.15.0** the hive is completely normal: bees, message and all.
+  - Both count on the hive's own clock, so the same time is never paid twice. An older Alice simply gets the server's honey.
+- **More rows in the players' own bags** (new section `22 - Player Bag`, `PlayerBagRows`, 4 to 9, **default 4 = off**). **Needs Alice 0.15.0**
+  on the player's PC: a server cannot change a bag. It uses the game's own bag size, which is saved with the character, so **players keep
+  the rows** on other servers and without Alice, and lowering the number takes nothing away. Rows a player bought are never reduced.
+- **Tidy chests for Alice players** (section 20, `AliceLinkTidyChests`, default on, only matters with the Alice link on). While nobody
+  without Alice is within 160 m of a grown chest, no stack is parked in its bottom row and what the server adds goes to the top. Near a
+  player without Alice everything works as before: their game needs the parked stack to show the extra rows.
+
 ## [1.12.12] - No Heal Under Attack
 
 ### Fixed
@@ -332,9 +349,4 @@ Version jumps from 0.11.2 to 1.12.0 at Rohan's request.
 ### Changed
 - Live tuning note, not a default change: with the sweeps budget-bound, `ContainerRowsInterval`/`BatchSize` and `ProductionSupplyInterval`/`BatchSize` above the budget's throughput buy nothing (the rows cycle on a 745k-ZDO world is ~5 s at `SweepBudgetMs` 2); the one timing players feel is `VacuumInterval` (the near-player pass), 1 s is a good value.
 
-## [0.10.10]
-
-### Fixed
-- **0.10.9's forced ship write could lose an item; ship cargo rows are now written by borrowing the hull** (`Core/Data/HullBorrow.cs` new; `Core/Data/ShipAttachment.cs` `CommitAgainstOwner` removed; `Subsystems/Storage/ContainerRowsEngine.cs`, `Subsystems/ItemFlow/SortEngine.cs`, `ZdoSetOwnerPatch` in `Subsystems/ItemFlow/WaterBuoyancyEngine.cs`). 0.10.8 got the server to write the anchor again (`[ContainerRows] 'Karve' at (556, 30, -897): parked $item_boarjerky x6 in row 3 (2 -> 4 rows)`, 80 m from its crew's base) but the write never reached a screen: a hull inside a connected client's active area is owned and simulated by that client, which bumps the ZDO's `DataRevision` a few times every frame (`ZSyncTransform.OwnerSync`), and `ZDOMan.RPC_ZDOData` applies a packet only when its revision is above the one held - so the server's +1 arrived stale at the owner and the owner's next packet, one above the server's, replaced the server's copy. Only a hull nobody was near ever kept its rows. **0.10.9 forced the write through with a revision lead (the vacuum's `DataRevision += 4096`) - withdrawn here**: `Container.SetInUse(false)` does not save, only an inventory change does, so a deposit the owner made in the round trip before the forced write landed was dropped at the server and then reloaded away on the client when the cargo closed - an item lost, or with a withdrawal, duplicated. A write to a ZDO another client is actively rewriting is never safe; the ZDO has to change hands, and the hand-over has to start at the client. Now a client-simulated hull that needs its anchor is **borrowed through vanilla's own container-open handshake**: the server sends the owner `Container.RPC_RequestOpen` (one routed RPC, exactly what a second player's client sends to open someone else's chest); the owner's client refuses while its cargo is open (its own `m_inUse`, the authority), otherwise does `ForceSendZDO(server)` + `SetOwner(server)` itself and from that instant neither simulates nor writes the hull - the packet carrying the ownership change carries its final cargo. The server, now the sole writer, loads that copy, parks the anchor if the copy still needs it, and hands the hull straight back (`SetOwner(owner)` + `ForceSendZDO`), all in the frame the hand-over arrives (`[ContainerRows] 'Karve' ... parked ... on a borrowed hull`). The owner's `Container` reloads on the revision change and vanilla `Container.UpdateRows` grows the grid. On the client the hull holds still for one round trip (`Ship.CustomFixedUpdate` and `OwnerSync` are owner-only) - a tenth of a second's pause in a moored hull's bob; a hull under sail (steered by a connected player, or moving faster than 1 m/s - a sail stays set after the pilot lets go) is never borrowed, and 0.10.8's 0.03 m/s threshold, which every floating hull exceeds, is what had kept a moored ship "underway" for as long as its crew stayed nearby. `ZDOMan.ReleaseZDOS` (every 2 s) would hand a server-owned hull in a peer's area back on its own; the existing `ZDO.SetOwner` prefix holds that off while a borrow is pending, a borrow the owner never grants is dropped after 2 s, nothing is written unless the server owns the hull at the moment of writing, and a hull is asked for at most once a minute (`[ContainerRows] '...' needs its row parked - asked its owner <id> for the hull`). `RPC_OpenResponse` coming back is a no-op on a dedicated server. Sort no longer touches a client-simulated hull at all (a merge is cosmetic); vacuum, production supply and grid overflow still refuse one.
-
-*Older entries (0.10.9 and before) are in the full changelog: <https://github.com/RavenIron-Games/Wonderland-Serverside/blob/v1.12.12/HexiumDist/CHANGELOG-FULL.md>*
+*Older entries (0.10.10 and before) are in the full changelog: <https://github.com/RavenIron-Games/Wonderland-Serverside/blob/v1.13.0/HexiumDist/CHANGELOG-FULL.md>*

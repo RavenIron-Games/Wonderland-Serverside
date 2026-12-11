@@ -358,6 +358,14 @@ namespace Wonderland.Subsystems.Companion
             {
                 f |= Feature.ReportedStats; // BarrkBotReportedExport: players who agreed may tell the server their own statistics
             }
+            if (HiveEngine.UnlockedBiomes != 0)
+            {
+                f |= Feature.BeesAnywhere;
+            }
+            if (WonderlandConfig.PlayerBagRows?.Value > 4)
+            {
+                f |= Feature.BagRows;
+            }
             return f;
         }
 
@@ -373,6 +381,8 @@ namespace Wonderland.Subsystems.Companion
                 CompanionVacuum.Flags(),
                 BarrkBotReported.Offered,
                 BarrkBotReported.MinSeconds,
+                HiveEngine.UnlockedBiomes,
+                WonderlandConfig.PlayerBagRows?.Value,
                 WonderlandConfig.VacuumRadius?.Value,
                 ContainerRows.IsEnabled,
                 ContainerRows.Multiplier,
@@ -395,6 +405,14 @@ namespace Wonderland.Subsystems.Companion
             if ((features & Feature.ReportedStats) != 0)
             {
                 bag.SetU16(ParamKey.ReportMinSeconds, (ushort)BarrkBotReported.MinSeconds);
+            }
+            if ((features & Feature.BeesAnywhere) != 0)
+            {
+                bag.SetI32(ParamKey.HiveBiomes, HiveEngine.UnlockedBiomes);
+            }
+            if ((features & Feature.BagRows) != 0)
+            {
+                bag.SetU16(ParamKey.BagRows, (ushort)(WonderlandConfig.PlayerBagRows?.Value ?? 4));
             }
             if ((features & Feature.VacuumCoop) != 0)
             {
@@ -873,6 +891,20 @@ namespace Wonderland.Subsystems.Companion
         internal static bool PeerHas(long peerUid, Feature feature)
         {
             return _sessions.TryGetValue(peerUid, out LinkSession? s) && s != null && s.Welcomed && (s.Features & feature) == feature;
+        }
+
+        /// <summary>The peer has the feature, or it is too early to say: a joining Alice needs a few seconds to pair and must not be taken for a player without her.</summary>
+        internal static bool PeerHasOrMayStill(ZNetPeer peer, Feature feature)
+        {
+            if (IsConsole(peer))
+            {
+                return false;
+            }
+            if (!_sessions.TryGetValue(peer.m_uid, out LinkSession? s) || s == null)
+            {
+                return true; // connected within the last second
+            }
+            return s.Welcomed ? (s.Features & feature) == feature : !s.Refused && s.Adverts < MaxAdvertises;
         }
 
         private static List<OfferAnswer> ReleaseAnswers(LinkReader r)

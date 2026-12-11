@@ -24,6 +24,7 @@ namespace Wonderland.Subsystems.ItemFlow
             Core.Data.ContainerRegistry.Discover();
             VacuumEngine.Initialize();
             ProductionSupplyEngine.Initialize();
+            HiveEngine.Initialize();
             SupplySwitch.Initialize();
             ContainerPrefs.Initialize();
             SortEngine.Initialize();
@@ -36,6 +37,7 @@ namespace Wonderland.Subsystems.ItemFlow
             EmoteSignals.OnUpdate(dt);
             VacuumEngine.OnUpdate(dt);
             ProductionSupplyEngine.OnUpdate(dt);
+            HiveEngine.OnUpdate(dt);
             SupplySwitch.OnUpdate(dt);
             ContainerPrefs.OnUpdate(dt);
             SortEngine.OnUpdate(dt);

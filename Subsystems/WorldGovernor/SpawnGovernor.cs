@@ -198,6 +198,12 @@ namespace Wonderland.Subsystems.WorldGovernor
 
         private static bool _cornerLookupFailed;
 
+        /// <summary>The biome a piece standing here sees (Heightmap.FindBiome: the zone-corner vote). 0 while the game's biome grid is not up yet.</summary>
+        internal static int GroundBiomeAt(Vector3 position)
+        {
+            return WorldGenerator.instance != null ? ZoneCornerBiome(WorldGenerator.instance, position) : 0;
+        }
+
         /// <summary>
         /// One line shortly after world start: what the two lists hold and whether the sector grid answers on
         /// this machine. The zone-corner half of <see cref="BiomesAt"/> falls back to the exact biome in silence

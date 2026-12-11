@@ -1,6 +1,9 @@
 using System.Collections.Generic;
+using AliceLink;
+using HarmonyLib;
 using UnityEngine;
 using Wonderland.Core;
+using Wonderland.Subsystems.Companion;
 
 namespace Wonderland.Subsystems.Storage
 {
@@ -143,6 +146,10 @@ namespace Wonderland.Subsystems.Storage
         public static bool EnsureAnchor(Inventory inventory, int vanillaHeight, int targetHeight, out ItemDrop.ItemData? moved)
         {
             moved = null;
+            if (Tidy)
+            {
+                return false;
+            }
             int anchorRow = targetHeight - 1;
             if (anchorRow < vanillaHeight)
             {
@@ -176,6 +183,39 @@ namespace Wonderland.Subsystems.Storage
             best.m_gridPos = new Vector2i(best.m_gridPos.x, anchorRow);
             moved = best;
             return true;
+        }
+
+        private const float ClientReach = 160f;
+
+        /// <summary>
+        /// The container loaded last needs no anchor and is filled from the top: the Alice link is on and nobody without her is near it. Alice is told
+        /// the real size (ContainerSpecs), so the parked stack would only be a stray one on her screen. Set by ZdoInventoryIO.Load, so every engine's
+        /// work on a container follows the answer for that container (its linked siblings stand within a few metres of it).
+        /// </summary>
+        public static bool Tidy { get; private set; }
+
+        internal static void Judge(Vector3 position)
+        {
+            Tidy = false;
+            if (!IsEnabled || !CompanionLink.IsActive || WonderlandConfig.AliceLinkTidyChests?.Value != true || WonderlandConfig.AliceLinkContainers?.Value != true)
+            {
+                return;
+            }
+            foreach (ZNetPeer peer in ZNet.instance.GetPeers())
+            {
+                if (peer == null || CompanionLink.PeerHasOrMayStill(peer, Feature.ContainerRows))
+                {
+                    continue;
+                }
+                ZDO character = peer.m_characterID.IsNone() ? null : ZDOMan.instance.GetZDO(peer.m_characterID);
+                Vector3 at = character != null ? character.GetPosition() : peer.GetRefPos();
+                float dx = at.x - position.x, dz = at.z - position.z;
+                if (dx * dx + dz * dz < ClientReach * ClientReach)
+                {
+                    return;
+                }
+            }
+            Tidy = true;
         }
 
         private static bool Prefer(ItemDrop.ItemData candidate, ItemDrop.ItemData current)
@@ -224,5 +264,12 @@ namespace Wonderland.Subsystems.Storage
             }
             return false;
         }
+    }
+
+    /// <summary>Vanilla places materials from the bottom row up; into a tidy container the server's own additions go to the top.</summary>
+    [HarmonyPatch(typeof(Inventory), "TopFirst")]
+    public static class ContainerRowsTopFirstPatch
+    {
+        private static void Postfix(ref bool __result) => __result |= ContainerRows.Tidy;
     }
 }

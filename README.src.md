@@ -25,16 +25,17 @@ And it governs: a progression ledger tied to the world's own boss kills, a vanil
 
 ---
 
-{{rune ᛞ | NEW IN {{version}} | NO HEAL UNDER ATTACK | 8b1e1e}}
+{{rune ᛞ | NEW IN {{version}} | BEES, BAGS AND TIDY CHESTS | 8b1e1e}}
 
-**Buildings and boats under attack are no longer patched up mid-raid — once you ask for it.**
+**Bees can live in any biome, and with Alice on the player's PC, bags grow and deep chests look tidy.**
 
 | You | It |
 |---|---|
-| **set** {{key StructureUpkeepQuietSeconds}} **above 0** (300 suits a PvP server) | leaves a building or boat alone until it has gone that long without losing health, so a raid's damage adds up instead of being undone every pass |
-| **leave it at 0**, the default | upkeep repairs on every pass, exactly as before |
+| **switch on** {{key BeehivesAnywhere}} | hives make honey in biomes the game refuses, for **every** player, vanilla ones included. {{key BeehiveBiomes}} says where: `All`, or a list |
+| **set** {{key PlayerBagRows}} **to 5 to 9** | every player **with Alice** gets a bag with at least that many rows. Read the note below first |
+| **keep** {{key AliceLinkTidyChests}} **on**, the default | while only Alice players are near a grown chest, no stack is parked in its bottom row and it fills from the top |
 
-Any loss counts — a hit from anyone, the piece's own owner included, or weather wear, which a server cannot tell from a hit.
+Bees and bags are **off until you ask**. Bag rows are the game's own and are saved with the character: players **keep them** on other servers, and lowering the number takes nothing back.
 
 ---
 
@@ -47,6 +48,7 @@ Any loss counts — a hit from anyone, the piece's own owner included, or weathe
 | 👑 | players bring **gear from another world** | gear ahead of this world's boss kills is logged to the security log; kicking for it is optional ({{key EquipmentGuardKick}}), after a warning that names the item and gives the player time to take it off. Admins are exempt. |
 | 🌐 | you run **crossplay** | a player cap above 10 helps Steam-direct joins only — PlayFab itself still stops at 10. |
 | 🌸 | you switch on **Alice crafting** | the server cannot see inside a player's game, so it takes the paired client's word that a craft happened. {{key AliceLinkCrafting}} and {{key AliceLinkBuildFromChests}} flip live. |
+| 🎒 | you set {{key PlayerBagRows}} above 4 | it cannot be undone for a character that has joined with Alice: the rows are theirs from then on. |
 | ↪ | stations were switched off **by emote on an older build** | switch them off again — the old file cannot be matched to anything. |
 
 ---
@@ -137,6 +139,8 @@ Any loss counts — a hit from anyone, the piece's own owner included, or weathe
 **Ships and carts.** A floating hull is simulated by whoever is nearest it, so rather than write over that player's game, Wonderland borrows the hull the way a second player opens someone else's chest, parks the extra rows and hands it straight back — a tenth of a second. A ship under sail is left alone until it stops: rows, vacuum and sort all pause while it is steered or underway.
 
 **Supply works with nobody online**, and the stations you leave behind through a portal keep working while you are away. Any station can be switched off with an emote (see The Toolbox).
+
+**Bees where the game says no.** The test "do bees like this biome" runs in each player's own game, and a server cannot change it there. So the server does the hive's work itself: at the hive's own speed and up to its own cap, it puts the honey straight into the hive, and players take it out as always. Without Alice an **empty** hive there still says the bees don't like the biome and shows no bees, and the server cannot see roofs, so the open-space rule is not applied. With Alice the hive is completely normal. Both sides count on the hive's own clock, so the same time is never paid twice. AzuMiscPatches' honey settings are followed.
 
 </details>
 
@@ -354,7 +358,7 @@ Admins on `adminlist.txt` already get in with anything. For everyone else, set `
 
 | Works for every vanilla player | Needs only the server | Needs Alice on the player's PC |
 |---|---|---|
-| everything but the Alice extras — Steam, Xbox, PlayFab and crossplay alike | Wonderland itself | crafting and building from chests · fuel and ore apart · chest settings · the listening vacuum · reported stats |
+| everything but the Alice extras — Steam, Xbox, PlayFab and crossplay alike | Wonderland itself | bigger bags · tidy chests · crafting and building from chests · fuel and ore apart · chest settings · the listening vacuum · reported stats |
 
 > ⚠️ Players never need Wonderland. It runs on the dedicated server, and every player is served the same whatever they play on.
 
@@ -386,6 +390,8 @@ Admins on `adminlist.txt` already get in with anything. For everyone else, set `
 | 2 - Vacuum & Auto-Harvest | {{key VacuumEnabled}} · {{key VacuumInterval}} · {{key VacuumBatchSize}} · {{key VacuumRadius}} · {{key VacuumNearPlayersRadius}} · {{key ContainerLinkRadius}} · {{key VacuumExcludedContainers}} · {{key VacuumExcludedItems}} · {{key VacuumEffectEnabled}} · {{key VacuumEffectPrefab}} · {{key VacuumSoundPrefab}} · {{key AutoHarvestEnabled}} · {{key AutoHarvestRadius}} · {{key AllItemsFloatEnabled}} · {{key FloatSurfaceOffset}} · {{key FloatSweepInterval}} | the vacuum, the harvest, the splash, floating |
 | 3 - Production Supply | {{key ProductionSupplyEnabled}} · {{key ProductionSupplyInterval}} · {{key ProductionSupplyBatchSize}} · {{key ProductionSupplyRange}} · {{key ProductionSupplyReserve}} · {{key KilnWoodTypes}} | feeding fires and smelters |
 | 4 - Sort | {{key SortEnabled}} · {{key SortInterval}} · {{key SortBatchSize}} | merging stacks |
+| 21 - Beehives | {{key BeehivesAnywhere}} · {{key BeehiveBiomes}} | bees in biomes the game refuses (off) |
+| 22 - Player Bag | {{key PlayerBagRows}} | least rows in every Alice player's bag (4 = off) |
 | 5 - Container Rows | {{key ContainerRowsEnabled}} · {{key ContainerRowMultiplier}} · {{key ContainerRowsInterval}} · {{key ContainerRowsBatchSize}} · {{key ContainerRowsExcludedContainers}} | deeper chests and ship holds |
 | 6 - Raids | {{key RaidBlockEnabled}} · {{key RaidBlockedBiomes}} · {{key RaidBlockedEvents}} | blocked raids |
 | 7 - Night Spawns | {{key NightSpawnBlockEnabled}} · {{key NightSpawnBlockedBiomes}} · {{key NightSpawnBlockedCreatures}} · {{key AlwaysBlockedCreatures}} · {{key BlockedCreatureWatchMinutes}} | blocked night spawns, the day-and-night list, and its log-only watch |
@@ -416,7 +422,7 @@ Admins on `adminlist.txt` already get in with anything. For everyone else, set `
 | **14 - Discord Notify** | the whole section — {{key DiscordWebhookUrl}}, which events to announce, the name, avatar, mention and heartbeat rhythm, and every message template. Local because a webhook is a secret. |
 | **17 - BarrkBOT Export** | {{key BarrkBotExportEnabled}} · {{key BarrkBotWriteSeconds}} · {{key BarrkBotActivityExport}} · {{key BarrkBotBaseExport}} · {{key BarrkBotReportedExport}} · {{key BarrkBotStockTopItems}} · {{key BarrkBotReportMinSeconds}} |
 | **19 - Plant & Terrain Guard** | {{key TerrainGuardDiscordNotify}} · {{key TerrainGuardDiscordTemplate}} |
-| **20 - Alice Link** | the whole section — {{key AliceLinkEnabled}} (off), the extras ({{key AliceLinkProduction}} · {{key AliceLinkContainers}} · {{key AliceLinkCrafting}} · {{key AliceLinkBuildFromChests}} · {{key AliceLinkCraftCheated}} · {{key AliceLinkVacuum}} · {{key AliceLinkVacuumRelease}} · {{key AliceLinkVacuumNudge}} · {{key AliceLinkContainerPrefs}} · {{key AliceLinkVacuumToasts}}), and the ranges, hold times and rates. Local because Alice players need not carry ServerSync. |
+| **20 - Alice Link** | the whole section — {{key AliceLinkEnabled}} (off), the extras ({{key AliceLinkProduction}} · {{key AliceLinkContainers}} · {{key AliceLinkTidyChests}} · {{key AliceLinkCrafting}} · {{key AliceLinkBuildFromChests}} · {{key AliceLinkCraftCheated}} · {{key AliceLinkVacuum}} · {{key AliceLinkVacuumRelease}} · {{key AliceLinkVacuumNudge}} · {{key AliceLinkContainerPrefs}} · {{key AliceLinkVacuumToasts}}), and the ranges, hold times and rates. Local because Alice players need not carry ServerSync. |
 
 {{key SweepBudgetMs}} ({{gen sweep_ms}} ms) is how much of one server frame each world-wide sweep may use before it waits for the next frame — the work is spread out, never skipped, so a large world never stalls the server. Security findings always log, whatever {{key VerboseLogging}} says.
 

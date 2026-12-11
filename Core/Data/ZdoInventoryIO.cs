@@ -122,6 +122,7 @@ namespace Wonderland.Core.Data
                 return null;
             }
 
+            Subsystems.Storage.ContainerRows.Judge(zdo.GetPosition());
             var inventory = new Inventory("wonderland_scratch", null, width, height);
             byte[] bytes = zdo.GetByteArray(ZDOVars.s_items);
             if (bytes != null && bytes.Length > 0)

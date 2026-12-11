@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.13.0] - Bees, Bags and Tidy Chests
+
+### Added
+- **Beehives can work in biomes the game refuses** (new section `21 - Beehives`, synced, live-editable, **default off**).
+  `BeehivesAnywhere` switches it on; `BeehiveBiomes` says where (`All`, or a list of biomes).
+  - **Nobody needs a client mod.** The biome test runs in the player's game and cannot be changed from a server, so the server makes the
+    honey itself, at the hive's own speed and cap (AzuMiscPatches' honey settings are followed). Players collect it as usual. An empty
+    hive there still says the bees don't like the biome, and the server cannot see roofs, so the open-space rule is not applied.
+  - **With Alice 0.15.0** the hive is completely normal: bees, message and all.
+  - Both count on the hive's own clock, so the same time is never paid twice. An older Alice simply gets the server's honey.
+- **More rows in the players' own bags** (new section `22 - Player Bag`, `PlayerBagRows`, 4 to 9, **default 4 = off**). **Needs Alice 0.15.0**
+  on the player's PC: a server cannot change a bag. It uses the game's own bag size, which is saved with the character, so **players keep
+  the rows** on other servers and without Alice, and lowering the number takes nothing away. Rows a player bought are never reduced.
+- **Tidy chests for Alice players** (section 20, `AliceLinkTidyChests`, default on, only matters with the Alice link on). While nobody
+  without Alice is within 160 m of a grown chest, no stack is parked in its bottom row and what the server adds goes to the top. Near a
+  player without Alice everything works as before: their game needs the parked stack to show the extra rows.
+
 ## [1.12.12] - No Heal Under Attack
 
 ### Fixed

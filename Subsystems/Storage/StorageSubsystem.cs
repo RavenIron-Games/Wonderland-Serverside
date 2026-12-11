@@ -13,6 +13,7 @@ namespace Wonderland.Subsystems.Storage
 
         public void Initialize(ConfigFile config, ConfigSync configSync, Harmony harmony)
         {
+            SubsystemRegistry.SafePatch(harmony, typeof(ContainerRowsTopFirstPatch));
         }
 
         public void OnWorldReady()

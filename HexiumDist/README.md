@@ -4,7 +4,7 @@
 # 🌐 Wonderland
 
 ![ᚹ WONDERLAND · THE SERVER DOES THE WORK](https://img.shields.io/badge/WONDERLAND-THE_SERVER_DOES_THE_WORK-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMyAxM1YxTDggNEwzIDciIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2UxY2I4OCIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D)
-![VERSION · 1.12.12](https://img.shields.io/badge/VERSION-1.12.12-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
+![VERSION · 1.13.0](https://img.shields.io/badge/VERSION-1.13.0-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
 ![SERVER-SIDE ONLY · PLAYERS STAY VANILLA](https://img.shields.io/badge/SERVER--SIDE_ONLY-PLAYERS_STAY_VANILLA-1f4e79?style=for-the-badge&labelColor=1b1b1b)
 
 | 🧲 **Vacuum** | 📐 **×2 rows** | 👑 **Ledger** | 🚪 **Vanilla only** |
@@ -21,16 +21,17 @@ And it governs: a progression ledger tied to the world's own boss kills, a vanil
 
 ---
 
-![ᛞ NEW IN 1.12.12 · NO HEAL UNDER ATTACK](https://img.shields.io/badge/NEW_IN_1.12.12-NO_HEAL_UNDER_ATTACK-8b1e1e?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMSAyVjEyTDkgMlYxMkwxIDIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2JmODM4MyIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D)
+![ᛞ NEW IN 1.13.0 · BEES, BAGS AND TIDY CHESTS](https://img.shields.io/badge/NEW_IN_1.13.0-BEES%2C_BAGS_AND_TIDY_CHESTS-8b1e1e?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMSAyVjEyTDkgMlYxMkwxIDIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2JmODM4MyIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D)
 
-**Buildings and boats under attack are no longer patched up mid-raid — once you ask for it.**
+**Bees can live in any biome, and with Alice on the player's PC, bags grow and deep chests look tidy.**
 
 | You | It |
 |---|---|
-| **set** `StructureUpkeepQuietSeconds` **above 0** (300 suits a PvP server) | leaves a building or boat alone until it has gone that long without losing health, so a raid's damage adds up instead of being undone every pass |
-| **leave it at 0**, the default | upkeep repairs on every pass, exactly as before |
+| **switch on** `BeehivesAnywhere` | hives make honey in biomes the game refuses, for **every** player, vanilla ones included. `BeehiveBiomes` says where: `All`, or a list |
+| **set** `PlayerBagRows` **to 5 to 9** | every player **with Alice** gets a bag with at least that many rows. Read the note below first |
+| **keep** `AliceLinkTidyChests` **on**, the default | while only Alice players are near a grown chest, no stack is parked in its bottom row and it fills from the top |
 
-Any loss counts — a hit from anyone, the piece's own owner included, or weather wear, which a server cannot tell from a hit.
+Bees and bags are **off until you ask**. Bag rows are the game's own and are saved with the character: players **keep them** on other servers, and lowering the number takes nothing back.
 
 ---
 
@@ -43,6 +44,7 @@ Any loss counts — a hit from anyone, the piece's own owner included, or weathe
 | 👑 | players bring **gear from another world** | gear ahead of this world's boss kills is logged to the security log; kicking for it is optional (`EquipmentGuardKick`), after a warning that names the item and gives the player time to take it off. Admins are exempt. |
 | 🌐 | you run **crossplay** | a player cap above 10 helps Steam-direct joins only — PlayFab itself still stops at 10. |
 | 🌸 | you switch on **Alice crafting** | the server cannot see inside a player's game, so it takes the paired client's word that a craft happened. `AliceLinkCrafting` and `AliceLinkBuildFromChests` flip live. |
+| 🎒 | you set `PlayerBagRows` above 4 | it cannot be undone for a character that has joined with Alice: the rows are theirs from then on. |
 | ↪ | stations were switched off **by emote on an older build** | switch them off again — the old file cannot be matched to anything. |
 
 ---
@@ -133,6 +135,8 @@ Any loss counts — a hit from anyone, the piece's own owner included, or weathe
 **Ships and carts.** A floating hull is simulated by whoever is nearest it, so rather than write over that player's game, Wonderland borrows the hull the way a second player opens someone else's chest, parks the extra rows and hands it straight back — a tenth of a second. A ship under sail is left alone until it stops: rows, vacuum and sort all pause while it is steered or underway.
 
 **Supply works with nobody online**, and the stations you leave behind through a portal keep working while you are away. Any station can be switched off with an emote (see The Toolbox).
+
+**Bees where the game says no.** The test "do bees like this biome" runs in each player's own game, and a server cannot change it there. So the server does the hive's work itself: at the hive's own speed and up to its own cap, it puts the honey straight into the hive, and players take it out as always. Without Alice an **empty** hive there still says the bees don't like the biome and shows no bees, and the server cannot see roofs, so the open-space rule is not applied. With Alice the hive is completely normal. Both sides count on the hive's own clock, so the same time is never paid twice. AzuMiscPatches' honey settings are followed.
 
 </details>
 
@@ -350,7 +354,7 @@ Admins on `adminlist.txt` already get in with anything. For everyone else, set `
 
 | Works for every vanilla player | Needs only the server | Needs Alice on the player's PC |
 |---|---|---|
-| everything but the Alice extras — Steam, Xbox, PlayFab and crossplay alike | Wonderland itself | crafting and building from chests · fuel and ore apart · chest settings · the listening vacuum · reported stats |
+| everything but the Alice extras — Steam, Xbox, PlayFab and crossplay alike | Wonderland itself | bigger bags · tidy chests · crafting and building from chests · fuel and ore apart · chest settings · the listening vacuum · reported stats |
 
 > ⚠️ Players never need Wonderland. It runs on the dedicated server, and every player is served the same whatever they play on.
 
@@ -382,6 +386,8 @@ Admins on `adminlist.txt` already get in with anything. For everyone else, set `
 | 2 - Vacuum & Auto-Harvest | `VacuumEnabled` · `VacuumInterval` · `VacuumBatchSize` · `VacuumRadius` · `VacuumNearPlayersRadius` · `ContainerLinkRadius` · `VacuumExcludedContainers` · `VacuumExcludedItems` · `VacuumEffectEnabled` · `VacuumEffectPrefab` · `VacuumSoundPrefab` · `AutoHarvestEnabled` · `AutoHarvestRadius` · `AllItemsFloatEnabled` · `FloatSurfaceOffset` · `FloatSweepInterval` | the vacuum, the harvest, the splash, floating |
 | 3 - Production Supply | `ProductionSupplyEnabled` · `ProductionSupplyInterval` · `ProductionSupplyBatchSize` · `ProductionSupplyRange` · `ProductionSupplyReserve` · `KilnWoodTypes` | feeding fires and smelters |
 | 4 - Sort | `SortEnabled` · `SortInterval` · `SortBatchSize` | merging stacks |
+| 21 - Beehives | `BeehivesAnywhere` · `BeehiveBiomes` | bees in biomes the game refuses (off) |
+| 22 - Player Bag | `PlayerBagRows` | least rows in every Alice player's bag (4 = off) |
 | 5 - Container Rows | `ContainerRowsEnabled` · `ContainerRowMultiplier` · `ContainerRowsInterval` · `ContainerRowsBatchSize` · `ContainerRowsExcludedContainers` | deeper chests and ship holds |
 | 6 - Raids | `RaidBlockEnabled` · `RaidBlockedBiomes` · `RaidBlockedEvents` | blocked raids |
 | 7 - Night Spawns | `NightSpawnBlockEnabled` · `NightSpawnBlockedBiomes` · `NightSpawnBlockedCreatures` · `AlwaysBlockedCreatures` · `BlockedCreatureWatchMinutes` | blocked night spawns, the day-and-night list, and its log-only watch |
@@ -412,7 +418,7 @@ Admins on `adminlist.txt` already get in with anything. For everyone else, set `
 | **14 - Discord Notify** | the whole section — `DiscordWebhookUrl`, which events to announce, the name, avatar, mention and heartbeat rhythm, and every message template. Local because a webhook is a secret. |
 | **17 - BarrkBOT Export** | `BarrkBotExportEnabled` · `BarrkBotWriteSeconds` · `BarrkBotActivityExport` · `BarrkBotBaseExport` · `BarrkBotReportedExport` · `BarrkBotStockTopItems` · `BarrkBotReportMinSeconds` |
 | **19 - Plant & Terrain Guard** | `TerrainGuardDiscordNotify` · `TerrainGuardDiscordTemplate` |
-| **20 - Alice Link** | the whole section — `AliceLinkEnabled` (off), the extras (`AliceLinkProduction` · `AliceLinkContainers` · `AliceLinkCrafting` · `AliceLinkBuildFromChests` · `AliceLinkCraftCheated` · `AliceLinkVacuum` · `AliceLinkVacuumRelease` · `AliceLinkVacuumNudge` · `AliceLinkContainerPrefs` · `AliceLinkVacuumToasts`), and the ranges, hold times and rates. Local because Alice players need not carry ServerSync. |
+| **20 - Alice Link** | the whole section — `AliceLinkEnabled` (off), the extras (`AliceLinkProduction` · `AliceLinkContainers` · `AliceLinkTidyChests` · `AliceLinkCrafting` · `AliceLinkBuildFromChests` · `AliceLinkCraftCheated` · `AliceLinkVacuum` · `AliceLinkVacuumRelease` · `AliceLinkVacuumNudge` · `AliceLinkContainerPrefs` · `AliceLinkVacuumToasts`), and the ranges, hold times and rates. Local because Alice players need not carry ServerSync. |
 
 `SweepBudgetMs` (2 ms) is how much of one server frame each world-wide sweep may use before it waits for the next frame — the work is spread out, never skipped, so a large world never stalls the server. Security findings always log, whatever `VerboseLogging` says.
 
