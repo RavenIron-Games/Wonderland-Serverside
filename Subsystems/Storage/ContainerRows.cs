@@ -248,8 +248,36 @@ namespace Wonderland.Subsystems.Storage
                 || t == ItemDrop.ItemData.ItemType.Trinket;
         }
 
+        /// <summary>
+        /// Containers whose size belongs to the mod that made them, never grown here whatever the config says. Away from Home's Keeper Stone
+        /// sizes its store from its own synced StoreWidth/StoreHeight (AFH 1.0.19): a grown row there would be one the server owner never
+        /// asked for, and a vanilla client then keeps it for good (Container.UpdateRows only grows).
+        /// </summary>
+        private static readonly string[] NeverGrown = { "AFH_KeeperStone" };
+
+        /// <summary>True for a container whose grid its own mod sizes (NeverGrown): no row growth, and no overflow rehoming either
+        /// (GridGrowth.HasOverflow) - a stack outside its current template is that mod's to keep.</summary>
+        public static bool IsSizeOwnedElsewhere(string prefabName)
+        {
+            foreach (string never in NeverGrown)
+            {
+                if (string.Equals(never, prefabName, System.StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         private static bool IsExcluded(string prefabName)
         {
+            foreach (string never in NeverGrown)
+            {
+                if (string.Equals(never, prefabName, System.StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
             string list = WonderlandConfig.ContainerRowsExcludedContainers?.Value ?? "";
             if (string.IsNullOrWhiteSpace(list))
             {

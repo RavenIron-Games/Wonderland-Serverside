@@ -378,6 +378,7 @@ namespace Wonderland.Subsystems.Companion
                 WonderlandConfig.AliceLinkAreaMaxRows?.Value,
                 WonderlandConfig.AliceLinkOpenRange?.Value,
                 WonderlandConfig.AliceLinkCraftRange?.Value,
+                CompanionCrafting.CheatedCounts,
                 CompanionVacuum.Flags(),
                 BarrkBotReported.Offered,
                 BarrkBotReported.MinSeconds,
@@ -398,6 +399,12 @@ namespace Wonderland.Subsystems.Companion
             bag.SetU16(ParamKey.AreaMaxRows, (ushort)AreaMaxRows);
             bag.SetF32(ParamKey.OpenRange, OpenRange);
             bag.SetF32(ParamKey.CraftRange, CompanionCrafting.CraftRange);
+            if ((features & (Feature.CraftFromChests | Feature.BuildFromChests)) != 0)
+            {
+                // What the client may count, so its menus promise only what Reserve will take (1.13.1).
+                bag.SetU16(ParamKey.CraftRules, (ushort)(CompanionCrafting.CheatedCounts ? CraftRules.CheatedCounts : CraftRules.None));
+                bag.SetHashes(ParamKey.CraftSources, CraftSourceHashes());
+            }
             if ((features & Feature.ContainerRows) != 0)
             {
                 bag.SetSpecs(BuildSpecs());
@@ -421,6 +428,30 @@ namespace Wonderland.Subsystems.Companion
                 bag.SetU16(ParamKey.PrefsFilterMax, (ushort)ContainerPrefs.MaxFilter);
             }
             return bag;
+        }
+
+        /// <summary>Every container prefab CompanionCrafting.Reserve takes materials from: in the registry, with a template, player-built
+        /// (row-growth exclusions, ship holds and carts included). The same test Reserve applies per ZDO, so the two cannot drift.</summary>
+        private static List<int> CraftSourceHashes()
+        {
+            List<int> hashes = new List<int>();
+            if (ZNetScene.instance == null)
+            {
+                return hashes;
+            }
+            foreach (string name in ContainerRegistry.PrefabNames)
+            {
+                GameObject prefab = ZNetScene.instance.GetPrefab(name);
+                if (CompanionCrafting.IsSourcePrefab(prefab))
+                {
+                    hashes.Add(name.GetStableHashCode());
+                    if (hashes.Count >= LinkLimits.MaxList)
+                    {
+                        break;
+                    }
+                }
+            }
+            return hashes;
         }
 
         /// <summary>Every eligible player-built container and the grid it really has now (ContainerRows.GetGridSize).</summary>

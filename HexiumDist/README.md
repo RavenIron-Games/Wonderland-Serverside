@@ -4,7 +4,7 @@
 # 🌐 Wonderland
 
 ![ᚹ WONDERLAND · THE SERVER DOES THE WORK](https://img.shields.io/badge/WONDERLAND-THE_SERVER_DOES_THE_WORK-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMyAxM1YxTDggNEwzIDciIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2UxY2I4OCIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D)
-![VERSION · 1.13.0](https://img.shields.io/badge/VERSION-1.13.0-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
+![VERSION · 1.13.1](https://img.shields.io/badge/VERSION-1.13.1-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
 ![SERVER-SIDE ONLY · PLAYERS STAY VANILLA](https://img.shields.io/badge/SERVER--SIDE_ONLY-PLAYERS_STAY_VANILLA-1f4e79?style=for-the-badge&labelColor=1b1b1b)
 
 | 🧲 **Vacuum** | 📐 **×2 rows** | 👑 **Ledger** | 🚪 **Vanilla only** |
@@ -21,9 +21,21 @@ And it governs: a progression ledger tied to the world's own boss kills, a vanil
 
 ---
 
-![ᛞ NEW IN 1.13.0 · BEES, BAGS AND TIDY CHESTS](https://img.shields.io/badge/NEW_IN_1.13.0-BEES%2C_BAGS_AND_TIDY_CHESTS-8b1e1e?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMSAyVjEyTDkgMlYxMkwxIDIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2JmODM4MyIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D)
+![ᛞ NEW IN 1.13.1 · WHAT THE CHESTS HOLD](https://img.shields.io/badge/NEW_IN_1.13.1-WHAT_THE_CHESTS_HOLD-8b1e1e?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMSAyVjEyTDkgMlYxMkwxIDIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2JmODM4MyIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D)
 
-**Bees can live in any biome, and with Alice on the player's PC, bags grow and deep chests look tidy.**
+**Crafting from chests takes what players made, and Away from Home's Keeper Stone gets vacuumed.** With Alice 0.15.1 and Away from Home 1.0.19.
+
+| You | It |
+|---|---|
+| **craft or build from chests** (Alice) | bronze nails, bronze and cauldron food in a chest count now; a refused request is logged with the reason per item |
+| **leave** `AliceLinkCraftCheated` **on**, the new default | stacks the game marked as cheated (admin spawns; the mark spreads to a whole stack when one marked item merges in) count from chests too. **What is crafted from such a stack is NOT marked cheated.** Off: they stay out, and Alice's menus stop counting them |
+| **run Away from Home 1.0.19** | the Keeper Stone's store is vacuumed like a chest, its servings stay on the ground, and its size stays the one Away from Home sets |
+| **send a player a message** (the supply switch, the item cache, the guards' default warnings) | a player with **Alice 0.15.1** reads it in their own language (10 languages); everyone else gets the English, as before. A message you wrote yourself in the config is shown as you wrote it |
+| **shrink a chest** (a mod update, a smaller `StoreWidth`) | nothing in its outer columns is lost any more: it is moved inside, to a nearby chest, or to the item cache |
+
+**Updating a server from 1.13.0 or older:** your config file keeps the value it already has, so `AliceLinkCraftCheated` in section `20 - Alice Link` stays **off** until you set it to `true` yourself. Only a new config file gets the new default.
+
+**From 1.13.0: bees can live in any biome, and with Alice on the player's PC, bags grow and deep chests look tidy.**
 
 | You | It |
 |---|---|

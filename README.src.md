@@ -25,9 +25,21 @@ And it governs: a progression ledger tied to the world's own boss kills, a vanil
 
 ---
 
-{{rune ᛞ | NEW IN {{version}} | BEES, BAGS AND TIDY CHESTS | 8b1e1e}}
+{{rune ᛞ | NEW IN {{version}} | WHAT THE CHESTS HOLD | 8b1e1e}}
 
-**Bees can live in any biome, and with Alice on the player's PC, bags grow and deep chests look tidy.**
+**Crafting from chests takes what players made, and Away from Home's Keeper Stone gets vacuumed.** With Alice 0.15.1 and Away from Home 1.0.19.
+
+| You | It |
+|---|---|
+| **craft or build from chests** (Alice) | bronze nails, bronze and cauldron food in a chest count now; a refused request is logged with the reason per item |
+| **leave** {{key AliceLinkCraftCheated}} **on**, the new default | stacks the game marked as cheated (admin spawns; the mark spreads to a whole stack when one marked item merges in) count from chests too. **What is crafted from such a stack is NOT marked cheated.** Off: they stay out, and Alice's menus stop counting them |
+| **run Away from Home 1.0.19** | the Keeper Stone's store is vacuumed like a chest, its servings stay on the ground, and its size stays the one Away from Home sets |
+| **send a player a message** (the supply switch, the item cache, the guards' default warnings) | a player with **Alice 0.15.1** reads it in their own language (10 languages); everyone else gets the English, as before. A message you wrote yourself in the config is shown as you wrote it |
+| **shrink a chest** (a mod update, a smaller `StoreWidth`) | nothing in its outer columns is lost any more: it is moved inside, to a nearby chest, or to the item cache |
+
+**Updating a server from 1.13.0 or older:** your config file keeps the value it already has, so `AliceLinkCraftCheated` in section `20 - Alice Link` stays **off** until you set it to `true` yourself. Only a new config file gets the new default.
+
+**From 1.13.0: bees can live in any biome, and with Alice on the player's PC, bags grow and deep chests look tidy.**
 
 | You | It |
 |---|---|

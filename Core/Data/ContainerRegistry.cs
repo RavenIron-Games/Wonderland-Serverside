@@ -38,14 +38,39 @@ namespace Wonderland.Core.Data
             return _prefabHashes != null && _prefabHashes.Contains(prefabHash);
         }
 
+        private static ZNetScene _seenScene;
+        private static int _seenPrefabs = -1;
+        private static int _seenNamed = -1;
+
+        /// <summary>
+        /// True when ZNetScene's prefab lists have changed since the last Discover: another mod registered prefabs after Wonderland looked.
+        /// Every mod that adds a piece does it in a ZNetScene.Awake postfix, and Harmony runs the postfixes of one method in no order this mod
+        /// controls, so Wonderland's own world-ready postfix may run first and miss them (Away from Home's Keeper Stone, 1.13.0 and earlier:
+        /// a runtime-added Container on a prefab the scan never saw). Two int compares, cheap enough for every frame.
+        /// </summary>
+        public static bool ChangedSinceDiscover()
+        {
+            ZNetScene scene = ZNetScene.instance;
+            if (scene == null || _prefabNames == null)
+            {
+                return false;
+            }
+            return scene != _seenScene || scene.m_prefabs.Count != _seenPrefabs || scene.m_namedPrefabs.Count != _seenNamed;
+        }
+
         public static void Discover()
         {
             _prefabNames = new List<string>();
             _prefabHashes = new HashSet<int>();
+            _seenScene = ZNetScene.instance;
             if (ZNetScene.instance == null)
             {
+                _seenPrefabs = -1;
+                _seenNamed = -1;
                 return;
             }
+            _seenPrefabs = ZNetScene.instance.m_prefabs.Count;
+            _seenNamed = ZNetScene.instance.m_namedPrefabs.Count;
             foreach (GameObject prefab in ZNetScene.instance.m_prefabs)
             {
                 if (prefab != null && ResolveTemplate(prefab) != null)

@@ -23,9 +23,15 @@ namespace Wonderland.Subsystems.Companion
     /// (ContainerAccess: privacy and guard stones), that nobody has open (ZdoInventoryIO.IsBusy), and that are not a
     /// hull a client is simulating. Never a tombstone, a treasure or dungeon chest, a cargo crate.
     ///
-    /// Which stacks: the same on both sides - stackable (max stack above 1), quality 1, no crafter, no custom data,
-    /// not cheated (a cheated stack handed to a bag as a clean one would launder it; AliceLinkCraftCheated lifts this per server), world level not below the
-    /// game's (what Inventory.CountItems counts). Never a sword, never a stack a recipe could not have asked for.
+    /// Which stacks: the same on both sides - stackable (max stack above 1), quality 1, no custom data, not cheated (a cheated
+    /// stack handed to a bag as a clean one would launder it; AliceLinkCraftCheated lifts this per server, and the client is told
+    /// which through ParamKey.CraftRules), world level not below the game's (what Inventory.CountItems counts). Never a sword,
+    /// never a stack a recipe could not have asked for. Who made a stack does not matter (1.13.1): the game stamps a crafter on
+    /// everything made at a crafting station (bronze, nails, cauldron food), and vanilla ignores it when it counts materials.
+    ///
+    /// Which chests first: the ones the request names (CraftReserveReq.Hints - the chests the client counted the materials in),
+    /// then the rest nearest first. A hint is only an order: a named chest still passes every check above, and one that is not
+    /// among the sources is ignored. At most MaxChestsLoaded chests are read per request; hitting that is logged.
     ///
     /// All or nothing: every line is planned against what the chests hold BEFORE anything is written; one short line
     /// and nothing changes (Insufficient, with the chests' total for every line; Busy instead when the shortfall could
@@ -64,16 +70,27 @@ namespace Wonderland.Subsystems.Companion
 
         public static float CraftRange => Mathf.Clamp(WonderlandConfig.AliceLinkCraftRange?.Value ?? 20f, 4f, 50f);
 
+        /// <summary>A container prefab materials may be taken from: it has a Container (on itself or a child) and a player can build it.
+        /// The client is sent the list of these (ParamKey.CraftSources).</summary>
+        public static bool IsSourcePrefab(GameObject? prefab)
+        {
+            return prefab != null && ContainerRegistry.ResolveTemplate(prefab) != null && ContainerRows.IsPlayerBuilt(prefab);
+        }
+
+        /// <summary>True when this server takes cheated stacks from chests (AliceLinkCraftCheated). Sent to the client as CraftRules.CheatedCounts.</summary>
+        public static bool CheatedCounts => WonderlandConfig.AliceLinkCraftCheated?.Value == true;
+
         private static bool Eligible(ItemDrop.ItemData item, string token)
         {
-            return item.m_shared.m_name == token
-                && item.m_shared.m_maxStackSize > 1
-                && item.m_quality == 1
-                && item.m_crafterID == 0L
-                && (!item.m_cheated || WonderlandConfig.AliceLinkCraftCheated?.Value == true)
-                && item.m_worldLevel >= Game.m_worldLevel
-                && (item.m_customData == null || item.m_customData.Count == 0)
-                && item.m_stack > 0;
+            return item.m_shared.m_name == token && Refusal(item) == null;
+        }
+
+        /// <summary>Why a stack of the right item is not taken, or null when it is: the shared rule (Protocol/CraftRuleMath.cs, compiled into
+        /// Alice too). The reasons feed the Insufficient log line.</summary>
+        private static string? Refusal(ItemDrop.ItemData item)
+        {
+            return CraftRuleMath.Refusal(item.m_stack, item.m_shared.m_maxStackSize, item.m_quality, item.m_cheated, CheatedCounts,
+                item.m_worldLevel, Game.m_worldLevel, item.m_customData != null ? item.m_customData.Count : 0);
         }
 
         public static Status Reserve(ConnectedCharacter who, LinkReader r, Feature features, out Action<LinkWriter>? body)
@@ -148,7 +165,7 @@ namespace Wonderland.Subsystems.Companion
             long playerId = who.PlayerId;
             float range = CraftRange;
             List<Source> sources = new List<Source>();
-            bool busySkipped = false;
+            int busy = 0;
             WardAccess.WardSet? wards = null;
             foreach (ZDO zdo in ZdoSpatialQuery.FindNear(centre, range))
             {
@@ -157,11 +174,11 @@ namespace Wonderland.Subsystems.Companion
                     continue;
                 }
                 GameObject prefab = ZNetScene.instance.GetPrefab(zdo.GetPrefab());
-                Container template = prefab != null ? ContainerRegistry.ResolveTemplate(prefab) : null;
-                if (template == null || !ContainerRows.IsPlayerBuilt(prefab))
+                if (!IsSourcePrefab(prefab))
                 {
                     continue;
                 }
+                Container template = ContainerRegistry.ResolveTemplate(prefab);
                 if (template.m_checkGuardStone && wards == null)
                 {
                     wards = WardAccess.Around(centre, range); // once per request, not once per chest
@@ -172,7 +189,7 @@ namespace Wonderland.Subsystems.Companion
                 }
                 if (ZdoInventoryIO.IsBusy(zdo) || HullBorrow.IsPending(zdo.m_uid))
                 {
-                    busySkipped = true;
+                    busy++;
                     continue;
                 }
                 if (prefab.GetComponent<Ship>() != null && ShipAttachment.IsSimulatedByClient(zdo))
@@ -181,7 +198,22 @@ namespace Wonderland.Subsystems.Companion
                 }
                 sources.Add(new Source { Zdo = zdo, Prefab = prefab, Template = template, DistanceSqr = (zdo.GetPosition() - centre).sqrMagnitude });
             }
-            sources.Sort((a, b) => a.DistanceSqr.CompareTo(b.DistanceSqr));
+            // The chests the request names first, in its order; then the rest, nearest first.
+            Dictionary<ZDOID, int> hinted = new Dictionary<ZDOID, int>();
+            for (int i = 0; i < req.Hints.Count; i++)
+            {
+                ZDOID hint = new ZDOID(req.Hints[i].User, req.Hints[i].Id);
+                if (!hinted.ContainsKey(hint))
+                {
+                    hinted[hint] = i;
+                }
+            }
+            sources.Sort((a, b) =>
+            {
+                int ha = hinted.TryGetValue(a.Zdo.m_uid, out int ia) ? ia : int.MaxValue;
+                int hb = hinted.TryGetValue(b.Zdo.m_uid, out int ib) ? ib : int.MaxValue;
+                return ha != hb ? ha.CompareTo(hb) : a.DistanceSqr.CompareTo(b.DistanceSqr);
+            });
 
             // Plan: nothing is written here. Pass 1 takes each line from the nearest chests and stops at the first chest
             // that completes it - a base full of chests costs one or two loads, not all of them.
@@ -189,12 +221,14 @@ namespace Wonderland.Subsystems.Companion
             List<ZDOID> takeOrder = new List<ZDOID>();
             bool enough = true;
             int loaded = 0;
+            bool capHit = false;
+            HashSet<ZDOID> capped = new HashSet<ZDOID>(); // chests the per-request limit turned away, for the log
             foreach ((string token, int amount) in needs)
             {
                 int remaining = amount;
                 foreach (Source source in sources)
                 {
-                    Take? take = LoadSource(source, token, takes, takeOrder, ref loaded, ref busySkipped);
+                    Take? take = LoadSource(source, token, takes, takeOrder, ref loaded, ref busy, ref capHit, capped);
                     if (take == null)
                     {
                         continue;
@@ -223,8 +257,13 @@ namespace Wonderland.Subsystems.Companion
 
             if (!enough)
             {
-                if (busySkipped)
+                if (busy > 0)
                 {
+                    if (WonderlandConfig.VerboseLogging?.Value != false)
+                    {
+                        WonderlandDebug.LogInfo($"[CraftEscrow] {who.Name} ({req.Purpose}): short around {centre:F0} while {busy} chest(s) were busy (open, just handed over, or a hull being borrowed); answered Busy, nothing was taken. "
+                            + DescribeSearch(sources, capped.Count, loaded, capHit, busy, centre, range));
+                    }
                     return Status.Busy; // the shortfall may be a chest someone has open
                 }
                 // Pass 2, only on a failure: what the chests hold of every line, so the client can say "12 (+7 in chests)".
@@ -234,7 +273,7 @@ namespace Wonderland.Subsystems.Companion
                     long total = 0;
                     foreach (Source source in sources)
                     {
-                        Take? take = LoadSource(source, token, takes, takeOrder, ref loaded, ref busySkipped);
+                        Take? take = LoadSource(source, token, takes, takeOrder, ref loaded, ref busy, ref capHit, capped);
                         if (take == null)
                         {
                             continue;
@@ -247,6 +286,11 @@ namespace Wonderland.Subsystems.Companion
                     available.Add(new CraftNeed { Item = token, Amount = (ushort)Math.Min(total, ushort.MaxValue) });
                 }
                 body = w => CraftNeed.WriteList(w, available);
+                if (WonderlandConfig.VerboseLogging?.Value != false)
+                {
+                    WonderlandDebug.LogInfo($"[CraftEscrow] {who.Name} ({req.Purpose}): not enough around {centre:F0}: "
+                        + DescribeShortfall(needs, available, takes) + ". " + DescribeSearch(sources, capped.Count, loaded, capHit, busy, centre, range) + " Nothing was taken.");
+                }
                 return Status.Insufficient;
             }
 
@@ -323,7 +367,7 @@ namespace Wonderland.Subsystems.Companion
 
         /// <summary>The chest's loaded inventory (loaded once per request), or null when the names cache proves it lacks
         /// the item, it is busy, or the per-request load budget is spent.</summary>
-        private static Take? LoadSource(Source source, string token, Dictionary<ZDOID, Take> takes, List<ZDOID> takeOrder, ref int loaded, ref bool busySkipped)
+        private static Take? LoadSource(Source source, string token, Dictionary<ZDOID, Take> takes, List<ZDOID> takeOrder, ref int loaded, ref int busy, ref bool capHit, HashSet<ZDOID> capped)
         {
             if (VacuumEngine.KnownToHoldAtMost(source.Zdo, token, 0))
             {
@@ -335,6 +379,12 @@ namespace Wonderland.Subsystems.Companion
             }
             if (loaded >= MaxChestsLoaded)
             {
+                capped.Add(source.Zdo.m_uid);
+                if (!capHit)
+                {
+                    capHit = true; // once per request
+                    WonderlandDebug.LogInfo($"[CraftEscrow] a request reached the {MaxChestsLoaded}-chest limit around {source.Zdo.GetPosition():F0}; the chests further down the list were not read.");
+                }
                 return null;
             }
             (int width, int height) = ContainerRows.GetGridSize(source.Prefab, source.Template);
@@ -342,7 +392,7 @@ namespace Wonderland.Subsystems.Companion
             loaded++;
             if (inventory == null)
             {
-                busySkipped = true;
+                busy++;
                 return null;
             }
             VacuumEngine.RememberContainerNames(source.Zdo, inventory);
@@ -350,6 +400,79 @@ namespace Wonderland.Subsystems.Companion
             takes[source.Zdo.m_uid] = take;
             takeOrder.Add(source.Zdo.m_uid);
             return take;
+        }
+
+        /// <summary>One clause per short line: asked, eligible in the chests read, and the stacks of that item refused, by reason
+        /// ("$item_thistle: asked 5, eligible 0, refused 20 cheated").</summary>
+        private static string DescribeShortfall(List<(string token, int amount)> needs, List<CraftNeed> available, Dictionary<ZDOID, Take> takes)
+        {
+            List<string> parts = new List<string>();
+            for (int i = 0; i < needs.Count; i++)
+            {
+                (string token, int amount) = needs[i];
+                int have = i < available.Count ? available[i].Amount : 0;
+                if (have >= amount)
+                {
+                    continue;
+                }
+                Dictionary<string, int> refused = new Dictionary<string, int>();
+                foreach (Take take in takes.Values)
+                {
+                    foreach (ItemDrop.ItemData item in take.Inventory.GetAllItems())
+                    {
+                        if (item.m_shared.m_name != token)
+                        {
+                            continue;
+                        }
+                        string? why = Refusal(item);
+                        if (why != null)
+                        {
+                            refused.TryGetValue(why, out int n);
+                            refused[why] = n + item.m_stack;
+                        }
+                    }
+                }
+                List<string> reasons = new List<string>();
+                int refusedTotal = 0;
+                foreach (KeyValuePair<string, int> r in refused)
+                {
+                    reasons.Add(r.Value + " " + r.Key);
+                    refusedTotal += r.Value;
+                }
+                int inChests = 0;
+                foreach (Take take in takes.Values)
+                {
+                    foreach (ItemDrop.ItemData item in take.Inventory.GetAllItems())
+                    {
+                        if (item.m_shared.m_name == token && Refusal(item) == null)
+                        {
+                            inChests++;
+                            break;
+                        }
+                    }
+                }
+                parts.Add($"{token}: asked {amount}, eligible {have} (in {inChests} chest(s))" + (refusedTotal > 0 ? $", refused {refusedTotal} ({string.Join(", ", reasons)})" : ", refused 0"));
+            }
+            return parts.Count > 0 ? string.Join("; ", parts) : "every line is covered by the second count (a chest changed between the two passes)";
+        }
+
+        /// <summary>Where the search looked and what it could not read, so a log line alone tells which cause a shortfall had: the chests
+        /// read, those left unread by the per-request limit, busy ones, and player-built containers just outside the range.</summary>
+        private static string DescribeSearch(List<Source> sources, int unread, int loaded, bool capHit, int busy, Vector3 centre, float range)
+        {
+            int farther = 0;
+            float outer = range + 10f;
+            foreach (ZDO zdo in ZdoSpatialQuery.FindNear(centre, outer))
+            {
+                if (ContainerRegistry.IsContainerPrefab(zdo.GetPrefab()) && (zdo.GetPosition() - centre).sqrMagnitude > range * range
+                    && IsSourcePrefab(ZNetScene.instance.GetPrefab(zdo.GetPrefab())))
+                {
+                    farther++;
+                }
+            }
+            return $"Search: {sources.Count} usable chest(s) within {range:0} m, {loaded} read"
+                + (capHit ? $", the {MaxChestsLoaded}-chest limit reached with {unread} never read" : "")
+                + $", {busy} busy, {farther} more player-built container(s) {range:0}-{outer:0} m out (not searched).";
         }
 
         /// <summary>The eligible stacks of one item in a loaded chest, smallest first (so a debit consolidates).</summary>

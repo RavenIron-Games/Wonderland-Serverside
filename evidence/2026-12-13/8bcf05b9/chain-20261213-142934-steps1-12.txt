@@ -1,0 +1,12 @@
+step 1 build, Release : PASS (exit 0) 0 Warning(s) | 0 Error(s)
+step 2 reference check, dedicated server : PASS (exit 0) RESULT: OK
+step 3 offline: Alice's tests\LinkTests (shared protocol) : PASS (exit 0) OK - 460 checks passed
+step 4 stage the DLL and PDB : PASS DLL sha256 8bcf05b9ee3f9377738cd3fd594ce91796c834c84afd224c688bb471f9facffb (staged 8bcf05b9ee3f)
+step 5 build the WLStoreTest driver (against the built DLL) : PASS (exit 0) 0 Warning(s) | 0 Error(s)
+step 6 server smoke : PASS (exit 0) ==== VERDICT: PASS  (0 failed, 0 not assessed of 18 checks; ready=True)
+step 6 server smoke, a 1.13.0 config (AliceLinkCraftCheated = false kept) : PASS (exit 0) ==== VERDICT: PASS  (0 failed, 0 not assessed of 16 checks; ready=True)
+step 12 fold: README, CHANGELOG, zip : PASS (exit 0) fold: Wonderland-v1.13.1.zip  (6 entries, dll sha256 8bcf05b9ee3f9377...) | fold: zip sha256 4529805a91b5814d865e5dd6c55eccb0f770f50107de1cf6060b760a3ebeec4f, every entry stamped 2026-12-13 14:45:54 (the build time)
+step 12 the zip's DLL is the staged and tested DLL : PASS zip 8bcf05b9ee3f, staged 8bcf05b9ee3f
+step 12 the zip's entries all carry its build time : PASS zip sha256 4529805a91b5814d865e5dd6c55eccb0f770f50107de1cf6060b760a3ebeec4f, stamped 2026-12-13 14:45:54
+step 12u upgrade case: 1.13.0 -> 1.13.1, BepInEx's cache kept : FAIL (exit 1) + FullyQualifiedErrorId : PathNotFound,Microsoft.PowerShell.Commands.SelectStringCommand | 
+==== CHAIN: FAIL at step 12u upgrade case: 1.13.0 -> 1.13.1, BepInEx's cache kept (11 step result(s) reported; 4 NOT ASSESSED: step 7 joint test with Away from Home (needs -AfhRepo); step 7 joint test with Alice (Alice's live test takes a client: Alice's tools\gate-run.ps1 -WithScreen, on the owner's go); step 9 two-player test (no rig); step 11 design check (DESIGN-CHECK.tsv: python -I %USERPROFILE%\.claude\skills\design-check\scripts\design_check.py --project .)); staged DLL sha256 8bcf05b9ee3f9377738cd3fd594ce91796c834c84afd224c688bb471f9facffb

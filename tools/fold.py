@@ -8,12 +8,17 @@ plugins/Wonderland.dll arrives as a file literally called "plugins\\Wonderland.d
 the archive root, and BepInEx never sees a plugins folder at all. The mod then looks
 installed and does nothing.
 
-Timestamps are fixed rather than taken from the filesystem so that rebuilding
-unchanged sources produces a byte-identical zip. A fold that churns its own hash on
-every build cannot be used to answer "is what I deployed what I built?".
+Every entry is stamped with the BUILD TIME, taken once when the fold starts (owner,
+2026-12-13: "The build time"). Until 1.13.0 every entry carried 1980-01-01: an update
+extracted with its times kept (Explorer, Expand-Archive, unzip, a host's panel) then had
+the same write time as the old DLL, and BepInEx's plugin cache, keyed on the DLL's path
+and write time, loaded the new code under the old version's metadata. "Is what I deployed
+what I built?" is answered by the zip's sha256, printed with its stamp: the zip that was
+tested is the zip that ships, and it is never folded again after its test.
 """
 
 import argparse
+import datetime
 import hashlib
 import json
 import pathlib
@@ -22,8 +27,10 @@ import sys
 import struct
 import zipfile
 
-# Deterministic zip timestamp. 1980-01-01 is the earliest the zip format can encode.
-FIXED_DATE = (1980, 1, 1, 0, 0, 0)
+# The build time, taken ONCE per fold and given to every entry (the zip format keeps local time to 2 s, so the seconds are made even).
+_now = datetime.datetime.now().replace(microsecond=0)
+BUILD_TIME = (_now.year, _now.month, _now.day, _now.hour, _now.minute, _now.second - _now.second % 2)
+STAMP_TEXT = "%04d-%02d-%02d %02d:%02d:%02d" % BUILD_TIME
 
 PACKAGE_FILES = ["manifest.json", "README.md", "CHANGELOG.md", "LICENSE.md", "icon.png"]
 
@@ -171,13 +178,19 @@ def pack(dist: pathlib.Path, version: str, staged_dll: pathlib.Path) -> pathlib.
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         for arcname, src in entries:
             assert "\\" not in arcname, f"backslash in entry name: {arcname!r}"
-            info = zipfile.ZipInfo(arcname, date_time=FIXED_DATE)
+            info = zipfile.ZipInfo(arcname, date_time=BUILD_TIME)
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = 0o644 << 16
             z.writestr(info, src.read_bytes())
 
+    with zipfile.ZipFile(out) as z:
+        stamps = sorted({info.date_time for info in z.infolist()})
+        if stamps != [BUILD_TIME]:
+            print(f"fold: zip entries are stamped {stamps}, expected only this fold's build time {BUILD_TIME}", file=sys.stderr)
+            raise SystemExit(1)
     digest = hashlib.sha256(staged_dll.read_bytes()).hexdigest()
     print(f"fold: {out.name}  ({len(entries)} entries, dll sha256 {digest[:16]}...)")
+    print(f"fold: zip sha256 {hashlib.sha256(out.read_bytes()).hexdigest()}, every entry stamped {STAMP_TEXT} (the build time)")
     return out
 
 

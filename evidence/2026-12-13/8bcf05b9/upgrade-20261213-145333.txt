@@ -1,0 +1,17 @@
+date 2026-12-13 14:53:34; Wonderland 1.13.0 -> 1.13.1; new zip %USERPROFILE%\WubarrkCODING\ValheimMods\SERVER SIDE ONLY\Wonderland\HexiumDist\Wonderland-v1.13.1.zip sha256 4529805a91b5814d865e5dd6c55eccb0f770f50107de1cf6060b760a3ebeec4f; old zip %USERPROFILE%\WubarrkCODING\ValheimMods\SERVER SIDE ONLY\Wonderland\HexiumDist\Wonderland-v1.13.0.zip sha256 f871dd5e664027022bc9739ee54216e80b5c91314b5c1e24da17434f0fe6efe8; BepInEx 5.4.2360; port 2592
+PASS  control, first start: BepInEx loads the old version ([Info   :   BepInEx] Loading [Wonderland 1.13.0] (wubarrk.wonderland))
+PASS  control, first start: no Valheim process from this rig's own game folder is left running when the run ends (0 left)
+PASS  control, first start: BepInEx wrote its plugin cache (236 bytes)
+PASS  control, the update is in place, cache kept: DLL sha256 8bcf05b9ee3f = the zip's, write time 1980-01-01 05:00:00 UTC (old 1980-01-01 05:00:00 UTC; zip entry 2026-12-13 14:45:54)
+PASS  control, second start: the 1980-stamped update loads under the OLD cached metadata, the fault the case must be able to see ([Info   :   BepInEx] Loading [Wonderland 1.13.0] (wubarrk.wonderland))
+PASS  control, second start: no Valheim process from this rig's own game folder is left running when the run ends (0 left)
+PASS  real, first start: BepInEx loads the old version ([Info   :   BepInEx] Loading [Wonderland 1.13.0] (wubarrk.wonderland))
+PASS  real, first start: no Valheim process from this rig's own game folder is left running when the run ends (0 left)
+PASS  real, first start: BepInEx wrote its plugin cache (233 bytes)
+PASS  real, the update is in place, cache kept: DLL sha256 8bcf05b9ee3f = the zip's, write time 2026-12-13 19:45:54 UTC (old 1980-01-01 05:00:00 UTC; zip entry 2026-12-13 14:45:54)
+PASS  real, second start: BepInEx reports the new version ([Info   :   BepInEx] Loading [Wonderland 1.13.1] (wubarrk.wonderland))
+PASS  real, second start: no Valheim process from this rig's own game folder is left running when the run ends (0 left)
+PASS  registry HKCU\Software\IronGate exactly as before
+==== VERDICT: PASS  (0 failed of 13 checks)
+all output: %USERPROFILE%\valheim-testbed\autotest-wonderland\upgrade-20261213-145333
+wonderland upgrade exit 0

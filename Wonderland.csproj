@@ -4,7 +4,7 @@
     <TargetFramework>net472</TargetFramework>
     <AssemblyName>Wonderland</AssemblyName>
     <RootNamespace>Wonderland</RootNamespace>
-    <Version>1.13.0</Version>
+    <Version>1.13.1</Version>
     <LangVersion>12.0</LangVersion>
     <Nullable>enable</Nullable>
     <!-- Every warning here is CS8600/2/3/4/18/25 - nullable-reference-type static analysis flagging
@@ -112,6 +112,17 @@
     BepInEx type; namespace AliceLink. Alice-side changes to ALICE/Protocol/ are announced to this project
     before they land (see Subsystems/Companion/CompanionLink.cs).
   -->
+  <!-- Test drivers under tools\ never ship inside Wonderland (tools\wl-storetest is a plugin of its own). -->
+  <ItemGroup>
+    <Compile Remove="tools\**" />
+  </ItemGroup>
+
+  <!-- ServerSync (hard rule 2): the studio's shared copy, linked, never a private one. Until 1.13.0 this project compiled
+       Shared\ServerSync.cs, a byte-identical copy (line endings aside) of libs-Tools\ServerSync.cs, checked 2026-12-13. -->
+  <ItemGroup>
+    <Compile Include="$(LibsTools)\ServerSync.cs" Link="Shared\ServerSync.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <Compile Include="..\ALICE\Protocol\*.cs" Link="Subsystems\Companion\Protocol\%(Filename)%(Extension)" />
   </ItemGroup>

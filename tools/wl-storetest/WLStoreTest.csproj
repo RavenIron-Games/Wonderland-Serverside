@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- WLStoreTest (1.13.1): Wonderland's width-safe container load, tested inside a headless dedicated server (tools\server-smoke.ps1
+       installs it beside Wonderland when bin\WLStoreTest.dll exists). Never ships: Wonderland.csproj has Compile Remove="tools\**".
+       Copied in shape from AwayFromHome's tools\afh-storetest. Build through the gate, AFTER Wonderland:
+         heavy.ps1 4G wonderland-driver-build dotnet build tools\wl-storetest\WLStoreTest.csproj -c Release
+       Output: tools\wl-storetest\bin\WLStoreTest.dll. Env WLST_OUT = the folder for results.tsv, driver.log and done.txt. -->
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <AssemblyName>WLStoreTest</AssemblyName>
+    <RootNamespace>WLStoreTest</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>false</ImplicitUsings>
+    <Deterministic>true</Deterministic>
+    <DebugType>portable</DebugType>
+    <OutputPath>bin/</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <NoWarn>$(NoWarn);CS0618;CS0649;CS0436</NoWarn>
+    <LibsTools>$(MSBuildProjectDirectory)/../../../../libs-Tools</LibsTools>
+    <WonderlandDll>$(MSBuildProjectDirectory)/../../bin/Release/net472/Wonderland.dll</WonderlandDll>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.4.1" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="Wonderland"><HintPath>$(WonderlandDll)</HintPath><Publicize>true</Publicize><Private>false</Private></Reference>
+    <Reference Include="assembly_valheim"><HintPath>$(LibsTools)/1.0/server/assembly_valheim.dll</HintPath><Publicize>true</Publicize><Private>false</Private></Reference>
+    <Reference Include="assembly_utils"><HintPath>$(LibsTools)/1.0/server/assembly_utils.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="BepInEx"><HintPath>$(LibsTools)/BepInEx.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine"><HintPath>$(LibsTools)/1.0/server/UnityEngine.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.CoreModule"><HintPath>$(LibsTools)/1.0/server/UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+</Project>

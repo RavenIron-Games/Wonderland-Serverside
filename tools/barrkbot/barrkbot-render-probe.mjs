@@ -3,7 +3,7 @@
  * registry entry is the first argument of every reader call; with VALHEIM_SERVERS_FILE='' the bot synthesises a
  * `default` server from VALHEIM_SERVER_DIR, which is what this probe uses).
  *
- * Run from /home/rohan/WubarrkCODING/WindowsDEV/Discord-BarrkBOT (dotenv loads its .env for config.js):
+ * Run from $HOME/WubarrkCODING/WindowsDEV/Discord-BarrkBOT (dotenv loads its .env for config.js):
  *   /usr/bin/node <this file> [populated|fresh|players12|all|/path/to/barrkbot_wonderland.json]
  * BARRKBOT_DIR=<dir> points it at another checkout of the bot (e.g. a `git archive` of a tagged release).
  * A path runs that one file (once the mod has run on a server, feed the real export); a scenario name
@@ -22,7 +22,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const BOT = process.env.BARRKBOT_DIR || '/home/rohan/WubarrkCODING/WindowsDEV/Discord-BarrkBOT';
+const BOT = process.env.BARRKBOT_DIR || '$HOME/WubarrkCODING/WindowsDEV/Discord-BarrkBOT';
 const box = join(HERE, `probe-box-${process.pid}`);
 const serverDir = join(box, 'server');
 const dataDir = join(box, 'data');

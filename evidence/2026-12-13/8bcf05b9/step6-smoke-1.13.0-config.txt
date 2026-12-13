@@ -1,0 +1,77 @@
+date 2026-12-13 14:44:32; Wonderland 1.13.1 sha256 8bcf05b9ee3f9377738cd3fd594ce91796c834c84afd224c688bb471f9facffb; port 2584
+smoke: server pid 24528, port 2584, waiting up to 420s
+smoke: server up after ~20 s; letting it run 60 s and waiting for the driver
+==== Wonderland lines (BepInEx log, first 40)
+[Message:Wonderland] [Wonderland] Starting Wonderland v1.13.1 (server-only, built for Valheim 1.0+)...
+[Message:Wonderland] [Wonderland] [GameShape] detected the Valheim 1.0.7+ sector API (Vector2s sectors, SimulationDistance) - using the native path.
+[Info   :Wonderland] [Wonderland] Initializing subsystem: ItemFlow...
+[Info   :Wonderland] [Wonderland] Successfully applied Harmony patch set: ZdoSetOwnerPatch
+[Info   :Wonderland] [Wonderland] Successfully applied Harmony patch set: RoutedRpcHandlerPatch
+[Info   :Wonderland] [Wonderland] Successfully applied Harmony patch set: RoutedRpcRoutePatch
+[Info   :Wonderland] [Wonderland] Successfully applied Harmony patch set: HarvestTriggerPatch
+[Info   :Wonderland] [Wonderland] Successfully applied Harmony patch set: LatePickupPatch
+[Info   :Wonderland] [Wonderland] Subsystem ItemFlow initialized successfully.
+[Info   :Wonderland] [Wonderland] Initializing subsystem: Storage...
+[Info   :Wonderland] [Wonderland] Successfully applied Harmony patch set: ContainerRowsTopFirstPatch
+[Info   :Wonderland] [Wonderland] Subsystem Storage initialized successfully.
+[Info   :Wonderland] [Wonderland] Initializing subsystem: WorldGovernor...
+[Info   :Wonderland] [Wonderland] Successfully applied Harmony patch set: RaidGovernor
+[Info   :Wonderland] [Wonderland] Successfully applied Harmony patch set: SpawnGovernor
+[Info   :Wonderland] [Wonderland] [PlayerCapGovernor] patched RPC_PeerInfo's player-count check to read the configured cap.
+[Info   :Wonderland] [Wonderland] Successfully applied Harmony patch set: PlayerCapGovernor
+[Info   :Wonderland] [Wonderland] Successfully applied Harmony patch set: CrossplayLobbyGuard
+[Info   :Wonderland] [Wonderland] Successfully applied Harmony patch set: WorldRatesPatches
+[Info   :Wonderland] [Wonderland] Successfully applied Harmony patch set: Patch_ZDO_Deserialize_RepairHold
+[Info   :Wonderland] [Wonderland] Subsystem WorldGovernor initialized successfully.
+[Info   :Wonderland] [Wonderland] Initializing subsystem: Security...
+[Message:Wonderland] [Wonderland] [ModEnforcement] Initialized mod enforcement engine (vanilla whitelist & admin bypass ready).
+[Info   :Wonderland] [Wonderland] [RoutedRpcGate] self-test passed: header layout and the Alice framing match the game's own ZPackage code.
+[Info   :Wonderland] [Wonderland] Successfully applied Harmony patch set: Patch_ZRoutedRpc_RPC_RoutedRPC_Gate
+[Info   :Wonderland] [Wonderland] [PlayerCapGovernor] patched RPC_PeerInfo's player-count check to read the configured cap.
+[Info   :Wonderland] [Wonderland] Successfully applied Harmony patch set: Patch_ZNet_RPC_PeerInfo
+[Info   :Wonderland] [Wonderland] Successfully applied Harmony patch set: Patch_ZRpc_HandlePackage
+[Info   :Wonderland] [Wonderland] Successfully applied Harmony patch set: Patch_ZRoutedRpc_HandleRoutedRPC
+[Info   :Wonderland] [Wonderland] Successfully applied Harmony patch set: Patch_ZNet_RPC_ServerSyncedPlayerData
+[Info   :Wonderland] [Wonderland] Successfully applied Harmony patch set: Patch_ZNet_Disconnect
+[Info   :Wonderland] [Wonderland] Successfully applied Harmony patch set: Patch_ZDOMan_CreateNewZDO
+[Info   :Wonderland] [Wonderland] Successfully applied Harmony patch set: Patch_ZDO_Deserialize
+[Info   :Wonderland] [Wonderland] Successfully applied Harmony patch set: Patch_ZNet_UpdatePlayerList
+[Info   :Wonderland] [Wonderland] Successfully applied Harmony patch set: Patch_ZDOMan_RPC_ZDOData
+[Info   :Wonderland] [Wonderland] Successfully applied Harmony patch set: Patch_ZDO_Deserialize_TerrainGuard
+[Info   :Wonderland] [Wonderland] Successfully applied Harmony patch set: Patch_ZRoutedRpc_RPC_RoutedRPC_TerrainGuard
+[Info   :Wonderland] [Wonderland] Successfully applied Harmony patch set: Patch_ZRoutedRpc_RouteRPC_TerrainGuard
+[Info   :Wonderland] [Wonderland] Successfully applied Harmony patch set: Patch_ZRoutedRpc_HandleRoutedRPC_TerrainGuard
+[Info   :Wonderland] [Wonderland] Subsystem Security initialized successfully.
+==== 14 error / exception line(s), 0 naming Wonderland
+  2x [Error  : Unity Log] AsyncResourceUpload failed.
+  2x [Error  : Unity Log] This custom render path shader needs to have at least 1 passes.
+  1x [Error  : Unity Log] Could not find material Hidden/VideoDecode. Make sure the Video shaders are included in your build, in the Built-in Shader Settings section of the Graphics Settings.
+  1x [Error  : Unity Log] Could not find video decode shader pass YCbCr_To_RGB1 in shader <not found>
+  1x [Error  : Unity Log] Could not find video decode shader pass YCbCrA_To_RGBAFull in shader <not found>
+  1x [Error  : Unity Log] Could not find video decode shader pass YCbCrA_To_RGBA in shader <not found>
+  1x [Error  : Unity Log] Could not find video decode shader pass Flip_RGBA_To_RGBA in shader <not found>
+  1x [Error  : Unity Log] Could not find video decode shader pass Flip_RGBASplit_To_RGBA in shader <not found>
+  1x [Error  : Unity Log] Could not find video decode shader pass Flip_NV12_To_RGB1 in shader <not found>
+  1x [Error  : Unity Log] Could not find video decode shader pass Flip_NV12_To_RGBA in shader <not found>
+  1x [Error  : Unity Log] Could not find material Hidden/VideoComposite. Make sure the Video shaders are included in your build, in the Built-in Shader Settings section of the Graphics Settings.
+  1x [Error  : Unity Log] Could not find video decode shader pass Default in shader <not found>
+PASS  Wonderland 1.13.1 started on a dedicated server (1) and initialized (1)
+PASS  every subsystem initialized and ran its world-ready step (0 error line(s))
+PASS  every Harmony patch set applied (0 failed)
+PASS  the container registry was built at world-ready (1 line(s))
+PASS  0 error / exception lines naming Wonderland (0; 14 other)
+PASS  registry HKCU\Software\IronGate exactly as before (the run wrote unity.player_session_count_h922449978, unity.player_sessionid_h1351336811, unity_connect.mega_session_id_h1802243016, unity_connect.session_id_h4145606137; put back)
+PASS  registry: no player setting written (only Unity session bookkeeping)
+PASS  config file after the run: AliceLinkCraftCheated = false (a 1.13.0 file kept its saved value)
+PASS  no Valheim process from this rig's own game folder is left running when the run ends (0 left)
+PASS  WLStoreTest driver finished (6 pass, 0 fail of 6)
+PASS  O1 a 6-wide blob read with a 4-wide grid keeps all 6 stacks :: 6 stacks, widest 6, grid 4x2: 50 Wood @0,0, 50 Stone @1,0, 20 Resin @2,0, 20 Flint @3,0, 30 Coal @4,0, 10 Wood @5,1
+PASS  O2 through Save and a second read every stack is still there, outer columns included :: 50 Wood @0,0, 50 Stone @1,0, 20 Resin @2,0, 20 Flint @3,0, 30 Coal @4,0, 10 Wood @5,1
+PASS  O3 the outer partial stack is topped up first; a new stack lands inside the asked width (x < 4) :: 50 Wood @0,0, 5 BoneFragments @0,1, 50 Stone @1,0, 20 Resin @2,0, 20 Flint @3,0, 30 Coal @4,0, 15 Wood @5,1
+PASS  O4 a 5-wide chest storing columns 5 and 6: all 3 stacks loaded, and after the overflow pass chest + sibling + cache = 50 :: loaded 3 stacks, pass changed True; chest [10 Resin @0,3, 20 Wood @1,3, 20 Stone @2,3] widest 5; sibling []; cache +0; total 50 of 50
+PASS  O5 a store 6 wide with a 4-wide template is not 'overflowing': its mod owns that width :: HasOverflow False
+PASS  O6 a 1.13.0 config with AliceLinkCraftCheated = false keeps it off, and a cheated thistle stack is refused :: setting False, expected False; the rule says cheated
+NOTE  no -Afh: the Keeper Stone (late container registration) is not exercised by this run
+==== VERDICT: PASS  (0 failed, 0 not assessed of 16 checks; ready=True)
+     note: the shutdown save is not checked on Windows (the hidden server is killed); no client joined (Alice and crafting are the Alice e2e rig's)
+all output: %USERPROFILE%\valheim-testbed\autotest-wonderland\server-20261213-144431

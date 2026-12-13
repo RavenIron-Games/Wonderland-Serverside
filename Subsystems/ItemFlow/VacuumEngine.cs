@@ -474,11 +474,19 @@ namespace Wonderland.Subsystems.ItemFlow
         /// table - Player.PlacePiece calls ItemDrop.MakePiece, which sets s_piece; its eaten portions live in
         /// s_value, so vacuuming it would put a whole feast in the chest) or an egg that has started to warm
         /// by a fire (EggGrow.GrowUpdate keeps s_growStart above zero while it can grow; an egg dropped
-        /// anywhere else reads zero and is ordinary loot).</summary>
+        /// anywhere else reads zero and is ordinary loot), or a serving Away from Home's Keeper Stone put down for its animals
+        /// (IsServedFood). Every vacuum path asks this one question, the Alice hand-over included.</summary>
         private static bool IsPlacedOrHatching(ZDO zdo)
         {
-            return zdo.GetBool(ZDOVars.s_piece) || zdo.GetFloat(ZDOVars.s_growStart) > 0f;
+            return zdo.GetBool(ZDOVars.s_piece) || zdo.GetFloat(ZDOVars.s_growStart) > 0f || IsServedFood(zdo);
         }
+
+        /// <summary>ZDO int Away from Home (1.0.19+) writes on a serving its Keeper Stone drops for the animals: not 0 = a meal being served,
+        /// never loot. Without this the vacuum puts the animals' food straight back into the nearest chest that holds that food.
+        /// The contract with Away from Home: the key is "afh_serving_of", an int, and any value but 0 means "leave it".</summary>
+        private static readonly int ServingOfKey = "afh_serving_of".GetStableHashCode();
+
+        private static bool IsServedFood(ZDO zdo) => zdo.GetInt(ServingOfKey) != 0;
 
         /// <summary>True when the cache knows this container's contents at its CURRENT DataRevision and the
         /// item (by shared name, e.g. "$item_coal") is not among them - a load that can be skipped. Unknown
@@ -1380,7 +1388,7 @@ namespace Wonderland.Subsystems.ItemFlow
             return _itemDropPrefabHashes.Contains(prefabHash);
         }
 
-        /// <summary>A ground ZDO the vacuum would never take because it is part of the world (a placed feast, a hatching egg).</summary>
+        /// <summary>A ground ZDO the vacuum would never take because it is part of the world (a placed feast, a hatching egg, a Keeper Stone serving).</summary>
         public static bool IsPlacedItem(ZDO zdo) => IsPlacedOrHatching(zdo);
 
         /// <summary>True for a ground stack this frame's passes already moved into a container (its DestroyZDO

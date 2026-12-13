@@ -111,9 +111,30 @@ namespace Wonderland.Core.Data
         }
 
         /// <summary>
+        /// Wider than any container's grid: the scratch a blob is first read into, so no stored column is refused.
+        /// </summary>
+        private const int LoadCeilingWidth = 64;
+
+        private static readonly HashSet<ZDOID> _wideNoted = new HashSet<ZDOID>();
+
+        /// <summary>
         /// Reads the fresh byte blob right now (nothing cached across ticks - there is nothing to go
         /// stale). Returns null if the ZDO is gone or currently in use; callers skip the tick rather
         /// than retry.
+        ///
+        /// WIDTH-SAFE (1.13.1). Vanilla's Inventory.Load adds every stored stack through
+        /// AddItem(prefabHash, itemData, skipValidPositionCheck: true), which spares the ROW but still refuses
+        /// x >= m_width (1.0.32 decompile, libs-Tools/1.0/DECOMPILED/assembly_valheim.decompiled.cs:68088 and the
+        /// overload at :69002). Loading a blob into a scratch narrower than the blob was written at (a container
+        /// whose template got narrower: Away from Home's Keeper Stone after an admin lowers StoreWidth, or any
+        /// mod that shrinks a chest) silently dropped the outer columns, and the next Save wrote them away.
+        /// So the blob is read into a scratch <see cref="LoadCeilingWidth"/> wide, then the scratch is set back
+        /// to the asked width. Every stored stack stays in the list and Inventory.Save writes the whole list
+        /// (:68881-68889), so nothing is lost; existing outer stacks can still be topped up (FindFreeStackItem
+        /// walks the list), but a NEW stack only lands inside the asked width (FindEmptySlot walks x &lt; m_width).
+        /// GridGrowth.EnforceOverflow then rehomes outer stacks of ordinary containers as before (a vanilla
+        /// client would drop them on load); a container whose size its own mod owns (ContainerRows.IsSizeOwnedElsewhere)
+        /// keeps them where they are.
         /// </summary>
         public static Inventory? Load(ZDO zdo, int width, int height)
         {
@@ -123,12 +144,28 @@ namespace Wonderland.Core.Data
             }
 
             Subsystems.Storage.ContainerRows.Judge(zdo.GetPosition());
-            var inventory = new Inventory("wonderland_scratch", null, width, height);
-            byte[] bytes = zdo.GetByteArray(ZDOVars.s_items);
+            Inventory inventory = LoadBlob(zdo.GetByteArray(ZDOVars.s_items), width, height, out int widest);
+            if (widest > width && _wideNoted.Add(zdo.m_uid))
+            {
+                WonderlandDebug.LogInfo($"[ZdoInventoryIO] {ZNetScene.instance?.GetPrefab(zdo.GetPrefab())?.name ?? zdo.GetPrefab().ToString()} at {zdo.GetPosition():F0} holds stacks out to column {widest - 1}, beyond its {width}-wide grid: kept (before 1.13.1 a save dropped them); no new stack goes there.");
+            }
+            return inventory;
+        }
+
+        /// <summary>The width-safe read itself, on a plain blob (no ZDO): <paramref name="widest"/> is one past the outermost stored column.</summary>
+        public static Inventory LoadBlob(byte[]? bytes, int width, int height, out int widest)
+        {
+            var inventory = new Inventory("wonderland_scratch", null, System.Math.Max(width, LoadCeilingWidth), height);
+            widest = width;
             if (bytes != null && bytes.Length > 0)
             {
                 inventory.Load(new ZPackage(bytes));
+                foreach (ItemDrop.ItemData item in inventory.GetAllItems())
+                {
+                    widest = System.Math.Max(widest, item.m_gridPos.x + 1);
+                }
             }
+            inventory.m_width = width; // publicized field: the list keeps every stack, new stacks stay inside the asked width
             return inventory;
         }
 

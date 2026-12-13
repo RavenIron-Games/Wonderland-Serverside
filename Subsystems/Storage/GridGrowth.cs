@@ -42,6 +42,10 @@ namespace Wonderland.Subsystems.Storage
         /// </summary>
         public static bool HasOverflow(Inventory inventory, GameObject prefab, Container template)
         {
+            if (ContainerRows.IsSizeOwnedElsewhere(prefab.name))
+            {
+                return false; // Away from Home's Keeper Stone: its mod keeps the store's width grow-only and owns what sits outside the template (1.13.1)
+            }
             (int vw, _) = GetVanillaSize(prefab.name, template);
             (_, int targetHeight) = ContainerRows.GetGridSize(prefab, template);
             foreach (ItemDrop.ItemData item in inventory.GetAllItems())

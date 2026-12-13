@@ -37,8 +37,8 @@ Not done, by design: **blast furnace accepting all ore** — impossible from a s
 | BarrkBOT export (evening) — reviewer + adversarial verifier | 3 majors (shutdown leaves `online:true` for 60 min; auto-harvest never counted; every death counted as a session), 5 minors, notes. **All applied** — see §9. Newtonsoft verified against the live box. |
 | Fixes applied in §9 — 6 agents (2 lenses + adversarial verifier per track) | No major survived: 3 raised, 2 downgraded to minor, 1 refuted (already fixed). Minors applied (per-peer instance test, timed settle, respawn gap, shutdown attribution without `Disconnect`, toggle edges, duplicate-id guard, online base); notes applied where cheap. Build clean 0/0; samples re-verified through the real reader. **The second round of fixes has not itself been re-reviewed.** |
 
-Nothing has run on a real server. The live box is `/home/rohan/ArchShare/VanillaBean Server/` (read-only mirror
-of `/home/wubarrk/WindowsShare/VanillaBean Server/`). **Game version:** the box logs `Valheim l-1.0.12 (network
+Nothing has run on a real server. The live box is `<share mount>/VanillaBean Server/` (read-only mirror
+of `<share>/VanillaBean Server/`). **Game version:** the box logs `Valheim l-1.0.12 (network
 version 40)`; the libs-Tools reference DLL and decompile carry the same md5 / `GameVersion(1, 0, 12)` as that box
 (captured 2026-09-11) — every "1.0.7" label in this repo and in `libs-Tools/1.0/README.md` is stale naming, the
 bytes are 1.0.12.
@@ -60,8 +60,8 @@ bytes are 1.0.12.
 ## 4. How to re-verify the BarrkBOT export shape
 
 ```bash
-cd /home/rohan/WubarrkCODING/WindowsDEV/Discord-BarrkBOT
-/usr/bin/node "/home/rohan/WubarrkCODING/ValheimMods/SERVER SIDE ONLY/Wonderland/tools/barrkbot/barrkbot-render-probe.mjs" all
+cd $HOME/WubarrkCODING/WindowsDEV/Discord-BarrkBOT
+/usr/bin/node "$HOME/WubarrkCODING/ValheimMods/SERVER SIDE ONLY/Wonderland/tools/barrkbot/barrkbot-render-probe.mjs" all
 # or one scenario: populated | fresh | players12 — or a path to a real barrkbot_wonderland.json
 ```
 Prints what the bot renders for the overview, a per-player lookup, rankings, the staleness and clean-shutdown
