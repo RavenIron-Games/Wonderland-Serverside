@@ -38,8 +38,10 @@ if ((Get-Item $Dll).LastWriteTime -gt (Get-Item $Drv).LastWriteTime -or @(Get-Ch
 if (@(Get-Process valheim_server -ErrorAction SilentlyContinue).Count -gt 0) { Write-Output 'smoke: a valheim_server is already running: not starting'; exit 3 }
 
 New-Item -ItemType Directory -Force $Out, "$Out\saves" | Out-Null
-robocopy $Steam $Game /MIR /XD BepInEx /XF winhttp.dll doorstop_config.ini /R:2 /W:5 /NFL /NDL /NJH /NJS /NP | Out-Null
-if ($LASTEXITCODE -ge 8) { Write-Output "smoke: copying the server failed (robocopy $LASTEXITCODE)"; exit 2 }
+# 2026-12-14: hard links to one shared read-only game copy (Autotester Standard 2.3, rule 2.2), not a full private copy
+. (Join-Path $env:USERPROFILE "WubarrkCODING\ValheimMods\libs-Tools\rig\Sync-LinkedGame.ps1")
+$sync = Sync-LinkedGame -Steam $Steam -Game $Game
+if (-not $sync.Ok) { Write-Output "smoke: copying the server failed ($($sync.Error))"; exit 2 }
 if (-not (Test-Path $Pack)) { Expand-Archive "$LT\denikson-BepInExPack_Valheim-5.4.2360.zip" (Split-Path $Pack) -Force }
 Copy-Item "$Pack\winhttp.dll", "$Pack\doorstop_config.ini" $Game -Force
 
