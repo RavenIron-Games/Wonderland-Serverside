@@ -1575,9 +1575,15 @@ namespace Wonderland.Subsystems.ItemFlow
             public readonly long Sender;
             public readonly string PickerName;
             public readonly float DueAt;
+            /// <summary>Plants this trigger has harvested in the frames so far.</summary>
+            public readonly int Swept;
+            /// <summary>The circle is empty: only the look at the chests is left.</summary>
+            public readonly bool SweepDone;
 
-            public HarvestTrigger(ZDOID uid, int prefabHash, Vector3 position, long sender, string pickerName, float dueAt)
+            public HarvestTrigger(ZDOID uid, int prefabHash, Vector3 position, long sender, string pickerName, float dueAt, int swept = 0, bool sweepDone = false)
             {
+                Swept = swept;
+                SweepDone = sweepDone;
                 Uid = uid;
                 PrefabHash = prefabHash;
                 Position = position;
@@ -1585,6 +1591,10 @@ namespace Wonderland.Subsystems.ItemFlow
                 PickerName = pickerName;
                 DueAt = dueAt;
             }
+
+            /// <summary>The same trigger, to go on with in the next frame.</summary>
+            public HarvestTrigger NextFrame(float now, int swept, bool sweepDone) =>
+                new HarvestTrigger(Uid, PrefabHash, Position, Sender, PickerName, now + 0.001f, swept, sweepDone);
         }
 
         private static readonly List<HarvestTrigger> _pendingTriggers = new List<HarvestTrigger>();
@@ -1599,14 +1609,18 @@ namespace Wonderland.Subsystems.ItemFlow
         private const float HarvestSweepDelaySeconds = 0.5f;
         /// <summary>Load guard: sweeps run from OnUpdate at most this many per frame; the rest wait a frame.</summary>
         private const int MaxSweepsPerFrame = 4;
-        /// <summary>Load guard: plants harvested per sweep pass. Crops grow a metre apart, so an 8 m circle can
+        /// <summary>Load guard: plants harvested per sweep and frame. Crops grow a metre apart, so an 8 m circle can
         /// hold ~200 of them and the config allows 30 m; every plant is an Instantiate, a ZDO, a broadcast to
-        /// every peer and a ledger line. Past this the same trigger is re-queued and the rest of the field
-        /// follows a few frames later.</summary>
+        /// every peer and a ledger line. Past this, or past HarvestFrameBudgetMs, the same trigger goes on in the
+        /// next frame.</summary>
         private const int MaxHarvestsPerSweep = 40;
-        /// <summary>Re-queue delay for a sweep that hit MaxHarvestsPerSweep - the half-second reason is spent,
-        /// this only spreads the load.</summary>
-        private const float HarvestSweepContinueSeconds = 0.1f;
+        /// <summary>Milliseconds of one frame the harvest may use (SweepBudgetMs if that is set higher). More than the
+        /// background sweeps get, because a player is waiting for this one. Until 1.13.2 only the count above limited
+        /// it, and on a slow server a flax field was a 0.2 s frame (live, 2026-12-23).</summary>
+        private const float HarvestFrameBudgetMs = 8f;
+        private static readonly System.Diagnostics.Stopwatch _harvestClock = new System.Diagnostics.Stopwatch();
+        private static long _harvestBudgetTicks;
+        private static bool HarvestFrameSpent => _harvestClock.ElapsedTicks >= _harvestBudgetTicks;
         /// <summary>Load guard: picks queued per player. A scythe swing is a handful; more than this inside
         /// half a second is not a player.</summary>
         private const int MaxPendingTriggersPerPeer = 16;
@@ -1809,8 +1823,10 @@ namespace Wonderland.Subsystems.ItemFlow
 
             float now = Time.time;
             int budget = MaxSweepsPerFrame;
+            _harvestBudgetTicks = (long)(Mathf.Max(HarvestFrameBudgetMs, WonderlandConfig.SweepBudgetMs?.Value ?? 2f) * System.Diagnostics.Stopwatch.Frequency / 1000f);
+            _harvestClock.Restart();
             int i = 0;
-            while (i < _pendingTriggers.Count && budget > 0)
+            while (i < _pendingTriggers.Count && budget > 0 && !HarvestFrameSpent)
             {
                 HarvestTrigger trigger = _pendingTriggers[i];
                 if (trigger.DueAt > now)
@@ -1829,18 +1845,7 @@ namespace Wonderland.Subsystems.ItemFlow
                     continue;
                 }
                 float radius = WonderlandConfig.AutoHarvestRadius?.Value ?? 8f;
-                int swept;
-                try
-                {
-                    swept = SweepBonusHarvest(trigger.Uid, trigger.PrefabHash, prefab, template, trigger.Position, radius);
-                }
-                catch (System.Exception ex)
-                {
-                    // One bad drop table must not take the rest of ItemFlow's frame down with it.
-                    WarnRateLimited($"[AutoHarvest] sweep of {prefab.name} failed: {ex.GetType().Name}: {ex.Message}");
-                    continue;
-                }
-                if (swept > 0)
+                if (trigger.SweepDone)
                 {
                     int fed = 0;
                     if (WonderlandConfig.VacuumEnabled?.Value == true)
@@ -1854,23 +1859,40 @@ namespace Wonderland.Subsystems.ItemFlow
                         fed = _stacksMoved - movedBefore;
                     }
                     string chest = fed > 0 ? $", {fed} stack{(fed == 1 ? "" : "s")} into a chest" : "";
-                    WonderlandDebug.LogInfo($"[AutoHarvest] {prefab.name} picked by '{trigger.PickerName}' - swept {swept} more within {radius:0.#} m{chest}.");
+                    WonderlandDebug.LogInfo($"[AutoHarvest] {prefab.name} picked by '{trigger.PickerName}' - swept {trigger.Swept} more within {radius:0.#} m{chest}.");
+                    return; // loading chests is the dear part: nothing else of the harvest in this frame
                 }
-                if (swept >= MaxHarvestsPerSweep && _pendingTriggers.Count < MaxPendingTriggers)
+
+                int swept;
+                bool more;
+                try
                 {
-                    // A dense field: the rest follows a few frames later rather than all in this one. The
-                    // re-queued entry is due later than now, so this pass skips it.
-                    _pendingTriggers.Add(new HarvestTrigger(trigger.Uid, trigger.PrefabHash, trigger.Position, trigger.Sender, trigger.PickerName, now + HarvestSweepContinueSeconds));
+                    swept = trigger.Swept + SweepBonusHarvest(trigger.Uid, trigger.PrefabHash, prefab, template, trigger.Position, radius, out more);
+                }
+                catch (System.Exception ex)
+                {
+                    // One bad drop table must not take the rest of ItemFlow's frame down with it.
+                    WarnRateLimited($"[AutoHarvest] sweep of {prefab.name} failed: {ex.GetType().Name}: {ex.Message}");
+                    continue;
+                }
+                if (more || swept > 0)
+                {
+                    // Back in its own place, not at the end: a scythe swing queues many triggers over the same plants, and
+                    // the first is to empty its circle before the next one looks. Then the chests, in a frame of their own.
+                    _pendingTriggers.Insert(i, trigger.NextFrame(now, swept, sweepDone: !more));
                     _pendingUids.Add(trigger.Uid);
+                    return;
                 }
             }
         }
 
         /// <summary>Everything of the trigger's type within the radius that is still standing, skipping
         /// the trigger itself (its ZDO may already be gone), anything already picked and anything the
-        /// ledger says was swept within its respawn time. Returns how many were harvested.</summary>
-        private static int SweepBonusHarvest(ZDOID triggerUid, int prefabHash, GameObject prefab, Pickable template, Vector3 center, float radius)
+        /// ledger says was swept within its respawn time. Returns how many were harvested; <paramref name="more"/>
+        /// = stopped by the count or by the frame budget, so there may be plants left.</summary>
+        private static int SweepBonusHarvest(ZDOID triggerUid, int prefabHash, GameObject prefab, Pickable template, Vector3 center, float radius, out bool more)
         {
+            more = false;
             if (IsPickableExcluded(prefab, template))
             {
                 return 0; // the list may have been hot-edited between the pick and the sweep
@@ -1880,9 +1902,10 @@ namespace Wonderland.Subsystems.ItemFlow
             int swept = 0;
             foreach (ZDO zdo in nearby)
             {
-                if (swept >= MaxHarvestsPerSweep)
+                if (swept >= MaxHarvestsPerSweep || (swept > 0 && HarvestFrameSpent))
                 {
-                    break; // the caller re-queues this trigger for the remainder
+                    more = true;
+                    break; // the caller goes on with this trigger in the next frame
                 }
                 if (zdo.m_uid == triggerUid || zdo.GetPrefab() != prefabHash)
                 {

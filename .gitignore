@@ -14,3 +14,6 @@ HexiumDist/*-v*/
 *.log
 
 __pycache__/
+
+# The spread test's launcher holds full paths of the machine it runs on (deletions are written out in full); it stays local
+tools/spread-test/spread-test.sh

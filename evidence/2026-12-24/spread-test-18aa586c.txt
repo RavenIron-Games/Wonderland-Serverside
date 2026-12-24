@@ -1,0 +1,43 @@
+    0 Error(s)
+    0 Warning(s)
+Time Elapsed 00:00:02.93
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:00.95
+DLL 18aa586ccc2bd7ea143b6043a5a04068712b2a7c1ad3115b433337ed26c20687
+Time Elapsed 00:00:02.04
+refcheck: Wonderland.dll  (1.13.2.0)
+checked 11364 references, 56 Harmony targets (0 dynamic)
+
+RESULT: OK
+refcheck exit 0
+match: Wonderland.dll <-> Wonderland.pdb id bccca294-f8ef-4e43-b290-77d952f1b2ff (DLL records 'Wonderland/obj/Release/net472/Wonderland.pdb')
+pdb exit 0
+SPREAD PASS R all 182 repaired: 182 in 182 frames, 6.0 s
+SPREAD PASS R spread: few pieces in any one frame: most in one frame 1
+SPREAD PASS R the mod's longest frame under 25 ms: 14.9 ms; longest server frame 37 ms
+SPREAD PASS R every piece: 1 repair to its owner, 1 health message to each player
+SPREAD PASS R a ruin nobody built stays worn
+SPREAD PASS R a whole piece is not written
+SPREAD PASS M a hit and a destroyed piece came in mid-pass
+SPREAD PASS M the piece hit again is whole after the next pass: 181 of 181 whole after 6.1 s
+SPREAD PASS M the destroyed piece is gone
+SPREAD PASS B all 600 repaired: 600 in 600 frames, 20.0 s
+SPREAD PASS B every one got its messages (1.13.1 stopped at 256): 600 of 600
+SPREAD PASS B the mod's longest frame under 25 ms: 5.1 ms
+SPREAD PASS H all 40 other plants harvested: after 0.7 s, most in one frame 5
+SPREAD PASS H each plant once
+SPREAD PASS H not one flax lost or doubled: 81 in the chest + 0 on the ground, want 81
+SPREAD PASS H the chest filled: 81
+SPREAD PASS H the mod's longest frame under 35 ms: 9.9 ms
+SPREAD DONE 17 of 17
+-- the mod's lines
+[Message:Wonderland] [Wonderland] [TickProfiler] slow frame 103 ms - Wonderland 2.0 ms: ItemFlow 2.0 | players 0
+[Info   :Wonderland] [Wonderland] [StructureUpkeep] repaired 364 piece(s): 363 near players, 1 from the background sweep; spread over 368 frames.
+[Info   :Wonderland] [Wonderland] [StructureUpkeep] repaired 600 piece(s): 600 near players, 0 from the background sweep; spread over 604 frames.
+[Info   :Wonderland] [Wonderland] [AutoHarvest] Pickable_Flax picked by 'Tester2' - swept 40 more within 4.5 m, 40 stacks into a chest.
+-- errors
+VERDICT: PASS

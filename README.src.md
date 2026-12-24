@@ -25,29 +25,15 @@ And it governs: a progression ledger tied to the world's own boss kills, a vanil
 
 ---
 
-{{rune ᛞ | NEW IN {{version}} | WHAT THE CHESTS HOLD | 8b1e1e}}
+{{rune ᛞ | NEW IN {{version}} | NO JOLT IN THE RAIN | 8b1e1e}}
 
-**Crafting from chests takes what players made, and Away from Home's Keeper Stone gets vacuumed.** With Alice 0.15.1 and Away from Home 1.0.19.
+**Rain on a big base no longer stalls the server once a minute, and harvesting a dense field no longer hitches.** Nothing to set up, and no setting changes.
 
-| You | It |
-|---|---|
-| **craft or build from chests** (Alice) | bronze nails, bronze and cauldron food in a chest count now; a refused request is logged with the reason per item |
-| **leave** {{key AliceLinkCraftCheated}} **on**, the new default | stacks the game marked as cheated (admin spawns; the mark spreads to a whole stack when one marked item merges in) count from chests too. **What is crafted from such a stack is NOT marked cheated.** Off: they stay out, and Alice's menus stop counting them |
-| **run Away from Home 1.0.19** | the Keeper Stone's store is vacuumed like a chest, its servings stay on the ground, and its size stays the one Away from Home sets |
-| **send a player a message** (the supply switch, the item cache, the guards' default warnings) | a player with **Alice 0.15.1** reads it in their own language (10 languages); everyone else gets the English, as before. A message you wrote yourself in the config is shown as you wrote it |
-| **shrink a chest** (a mod update, a smaller `StoreWidth`) | nothing in its outer columns is lost any more: it is moved inside, to a nearby chest, or to the item cache |
-
-**Updating a server from 1.13.0 or older:** your config file keeps the value it already has, so `AliceLinkCraftCheated` in section `20 - Alice Link` stays **off** until you set it to `true` yourself. Only a new config file gets the new default.
-
-**From 1.13.0: bees can live in any biome, and with Alice on the player's PC, bags grow and deep chests look tidy.**
-
-| You | It |
-|---|---|
-| **switch on** {{key BeehivesAnywhere}} | hives make honey in biomes the game refuses, for **every** player, vanilla ones included. {{key BeehiveBiomes}} says where: `All`, or a list |
-| **set** {{key PlayerBagRows}} **to 5 to 9** | every player **with Alice** gets a bag with at least that many rows. Read the note below first |
-| **keep** {{key AliceLinkTidyChests}} **on**, the default | while only Alice players are near a grown chest, no stack is parked in its bottom row and it fills from the top |
-
-Bees and bags are **off until you ask**. Bag rows are the game's own and are saved with the character: players **keep them** on other servers, and lowering the number takes nothing back.
+| When | Before | Now |
+|---|---|---|
+| **it rains on a base** | every worn piece was repaired in one go, once a minute: one long server frame that everyone felt | the same pieces are repaired just as often, a little in each frame ({{key SweepBudgetMs}}, {{gen sweep_ms}} ms). In our test 182 pieces took 6 seconds in the background |
+| **somebody picks a dense field** | the whole field and its chests in one frame | plants a few at a time, chests in a frame of their own; every plant still once |
+| **a storm or a raid damages hundreds of pieces** | past the first 256, repaired pieces kept looking worn until the area loaded again | every repaired piece looks repaired |
 
 ---
 
@@ -60,6 +46,7 @@ Bees and bags are **off until you ask**. Bag rows are the game's own and are sav
 | 👑 | players bring **gear from another world** | gear ahead of this world's boss kills is logged to the security log; kicking for it is optional ({{key EquipmentGuardKick}}), after a warning that names the item and gives the player time to take it off. Admins are exempt. |
 | 🌐 | you run **crossplay** | a player cap above 10 helps Steam-direct joins only — PlayFab itself still stops at 10. |
 | 🌸 | you switch on **Alice crafting** | the server cannot see inside a player's game, so it takes the paired client's word that a craft happened. {{key AliceLinkCrafting}} and {{key AliceLinkBuildFromChests}} flip live. |
+| ⬆️ | you **update from 1.13.0 or older** | your config file keeps its saved values, so {{key AliceLinkCraftCheated}} stays off until you set it to `true` yourself; new config files have it on. |
 | 🎒 | you set {{key PlayerBagRows}} above 4 | it cannot be undone for a character that has joined with Alice: the rows are theirs from then on. |
 | ↪ | stations were switched off **by emote on an older build** | switch them off again — the old file cannot be matched to anything. |
 
@@ -117,7 +104,7 @@ Bees and bags are **off until you ask**. Bag rows are the game's own and are sav
 <details>
 <summary>📖 <b>Read the saga</b> — what the vacuum leaves alone, and how the cache works</summary>
 
-**What you reach for stays yours.** A chest claims a stack for a moment before taking it and steps aside the instant a player asks for it, so a pickup and a vacuum never both win. Swimming fish, a feast on the table and an egg warming by the fire are never touched; neither are ore, tar or dungeon loot by the harvest. Exclusion lists keep it out of any container or item you choose. A splash and a sound — the game's own fermenter effect — play at the chest on a pull, visible to everyone; {{key VacuumEffectEnabled}} switches it off.
+**What you reach for stays yours.** A chest claims a stack for a moment before taking it and steps aside the instant a player asks for it, so a pickup and a vacuum never both win. Swimming fish, a feast on the table and an egg warming by the fire are never touched; neither are ore, tar or dungeon loot by the harvest. With Away from Home 1.0.19 the Keeper Stone's store is vacuumed like a chest, while the servings it puts down stay on the ground. Exclusion lists keep it out of any container or item you choose. A splash and a sound — the game's own fermenter effect — play at the chest on a pull, visible to everyone; {{key VacuumEffectEnabled}} switches it off.
 
 **Floating is genuinely server-side.** Vanilla players see items bob on the water and pick them up while swimming or sailing past. Items on a bank or shore are checked against the ground, so nothing on land is lifted into the air.
 
@@ -170,6 +157,7 @@ Bees and bags are **off until you ask**. Bag rows are the game's own and are sav
 | ⚔️ **Raids** | chosen high-tier raids never trigger in chosen biomes (Meadows and Black Forest by default) |
 | 🌙 **Night spawns** | hostile night spawns from a list are stopped, whether a player's game or the server spawned them — the Seeker, Charred and Fenring families by default, plus drakes and other higher-tier hostiles kept out of the Meadows and Black Forest (`Hatchling:Meadows|BlackForest` scopes an entry to its own biomes) |
 | 🚫 **Fulings stay home** | a second list works day and night: Fulings never spawn in the Meadows or Black Forest — not from a raid next door, not on a biome border, not from a camp on the Plains' edge — and the Plains keep every one of theirs |
+| 🐝 **Bees anywhere** | {{key BeehivesAnywhere}} (off by default) lets hives make honey in biomes the game refuses, for every player; {{key BeehiveBiomes}} says where: `All`, or a list |
 | 👥 **Player cap** | raise or lower vanilla's 10-player limit — the server browser shows your cap too |
 
 <details>
@@ -177,7 +165,7 @@ Bees and bags are **off until you ask**. Bag rows are the game's own and are sav
 
 **The starter grant happens once per world.** The record is a world key per character, saved inside the world file, so it survives reconnects, restarts and backup restores. Kit contents, hull type and how far to search for water are all settings.
 
-**Upkeep is a correction pass**, not a patch on the decay tick (which belongs to the player's game and could never fire reliably on a dedicated server). A fast pass runs round every connected player — the only ground that can have decayed — and a slow sweep covers the whole map. Each repair goes through the game's own repair message to the owning game, so the full health sticks after the next hit. World-generated ruins are left alone by default. With {{key StructureUpkeepQuietSeconds}} above 0 the pass skips any piece or boat that lost health within that many seconds, so a raid's damage adds up; the server sees every loss as it arrives from the piece's owner, a hit from that owner included. Boats run on their own loop: one near a player is repaired through that player's game, one nobody is near is written by the server. Set the interval short for boats that are hard to sink, long for boats that merely do not rot, or switch it off.
+**Upkeep is a correction pass**, not a patch on the decay tick (which belongs to the player's game and could never fire reliably on a dedicated server). A fast pass runs round every connected player — the only ground that can have decayed — and a slow sweep covers the whole map. Both work within {{key SweepBudgetMs}} of any one frame and go on in the next, so a downpour on a large base is repaired in the background. Each repair goes through the game's own repair message to the owning game, so the full health sticks after the next hit. World-generated ruins are left alone by default. With {{key StructureUpkeepQuietSeconds}} above 0 the pass skips any piece or boat that lost health within that many seconds, so a raid's damage adds up; the server sees every loss as it arrives from the piece's owner, a hit from that owner included. Boats run on their own loop: one near a player is repaired through that player's game, one nobody is near is written by the server. Set the interval short for boats that are hard to sink, long for boats that merely do not rot, or switch it off.
 
 **Spawns are server decisions.** A creature is blocked only when its name **and** its biome are both on their lists. The defaults cover Meadows and Black Forest (draugr, draugr elite, wraith, abomination, deathsquito, blobs, stone golem) and the full Seeker, Charred and Fenring families in their own biomes — every prefab name checked against a live game data dump. A second list, {{key AlwaysBlockedCreatures}}, holds the creatures that must stay out by day as well: the Fuling family by default. Borders are judged generously — a spot counts as Meadows when the map says so *or* when the game's own spawn rule does, which reaches about a zone past the line. It stops spawns, not legs: a Fuling born in the Plains can still chase you across the border. And it keeps watch: every few minutes the log names any Fuling standing where it should not be and how it got there — a night pack, a raid, or a wanderer — without touching it.
 
@@ -318,12 +306,17 @@ A vanilla game never sends a custom slash command to a server — it runs it loc
 | 🧑‍🤝‍🧑 **Nothing changes for others** | a player without Alice is served exactly as before; an Alice that cannot find the server stays plain vanilla |
 | 🎮 **Console players** | are never asked |
 | 🧾 **Crafting from chests** | nearest chest first, only chests you could open yourself, only plain stacks of materials — never a sword, never an upgraded or crafted item |
+| 🎒 **Bigger bags** | {{key PlayerBagRows}} (4 = off, up to 9) gives every player with Alice at least that many rows. They are saved with the character: players keep them elsewhere, and lowering the number takes nothing back |
+| 🗂️ **Tidy chests** | while only Alice players are near a grown chest it fills from the top, with no stack parked in its bottom row ({{key AliceLinkTidyChests}}, on by default) |
+| 🗣️ **Messages in their language** | a player with Alice reads the server's messages in their own language (10 of them); everyone else reads English, and a message you wrote yourself is shown as written |
 | 💾 **Never lose an item** | the hold is written to a journal before the first chest is touched, so even a server crash is made good on the next start |
 
 <details>
 <summary>📖 <b>Read the saga</b> — the escrow, the vacuum that listens, and the honest note for admins</summary>
 
 **Crafting and building from nearby chests.** Walk up to the workbench with a base full of chests and the recipe simply works. The server takes everything at once or nothing at all: if any ingredient is short, nothing is touched. What it takes is held in escrow — never handed to the game, never added to your bag — and either the craft or placement happens and the held share is spent, or it does not (you cancel, the hold runs out, you log off, the server restarts, the link is switched off) and every item goes straight back where it came from. If that chest is gone or full it goes to the one beside it, and failing that to your item cache. The design chooses a duplicate over a loss, every time. Private chests stay private and guard stones are respected.
+
+**Stacks marked as cheated.** The game marks what an admin spawned, and the mark spreads to a whole stack when one marked item merges in. With {{key AliceLinkCraftCheated}} on (the default) such stacks count from chests too, and **what is crafted from them is NOT marked cheated**. Off, they stay out and Alice's menus stop counting them. A refused request is logged with the reason per item.
 
 **A vacuum that listens.** With Alice the vacuum stops guessing: when a chest wants the stack you just mined, dropped or looted, the server asks your game — the only one that knows — and the stack goes in the moment your game says it is not holding it. If your game is busy, unsure, right beside the stack or silent, nothing happens and the vacuum works as it always has; the server never moves a stack on a game's word alone, only when its own copy proves the hand-over. Fresh drops are pointed out at once, so the chest beside you fills within a heartbeat. Every chest gets a say — vacuum off, a short list (even when empty), a **sink** for whatever no other chest wants, or a shorter reach — remembered per chest by the server, and quietly kept but ignored whenever the link is off. A small line of text says what went where.
 

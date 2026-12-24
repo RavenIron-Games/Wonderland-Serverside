@@ -4,7 +4,7 @@
     <TargetFramework>net472</TargetFramework>
     <AssemblyName>Wonderland</AssemblyName>
     <RootNamespace>Wonderland</RootNamespace>
-    <Version>1.13.1</Version>
+    <Version>1.13.2</Version>
     <LangVersion>12.0</LangVersion>
     <Nullable>enable</Nullable>
     <!-- Every warning here is CS8600/2/3/4/18/25 - nullable-reference-type static analysis flagging
@@ -22,6 +22,7 @@
          libs-Tools, and the NuGet cache (the publicizer adds a source file). -->
     <DebugType>portable</DebugType>
     <EnableSourceLink>false</EnableSourceLink>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
     <PathMap>$(MSBuildProjectDirectory)=Wonderland</PathMap>
     <PathMap>$(PathMap),$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/../ALICE'))=ALICE</PathMap>

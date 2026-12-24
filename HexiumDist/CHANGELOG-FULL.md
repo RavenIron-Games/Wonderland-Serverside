@@ -1,5 +1,49 @@
 # Changelog
 
+## [1.13.2] - No more jolt when it rains
+
+### Fixed
+- **The server froze for up to three quarters of a second every minute while it rained on a base.** Rain wears every piece without a roof
+  once a minute, and structure upkeep repaired all of them in a single frame. Repairs are now spread out: the pass takes `SweepBudgetMs`
+  (2 ms) of a frame and goes on in the next, so 182 pieces take a few seconds in the background instead of one long frame. The same
+  pieces are repaired, just as often. Boats near players get the same treatment.
+- **Picking a dense field no longer stalls the server.** Auto-harvest works in slices of 8 ms a frame, and the chests are filled in a
+  frame of their own afterwards. Every plant is still harvested once, and nothing is dropped or doubled by it.
+- **After a very large repair, pieces past the first 256 kept looking worn** until their area was loaded again. Every repaired piece now
+  tells the players so.
+
+## [1.13.1] - What the chests hold
+
+Ships with Alice 0.15.1 and Away from Home 1.0.19.
+
+### Changed
+- **`AliceLinkCraftCheated` (section `20 - Alice Link`) is now on by default** (the owner's decision, 2026-12-13): stacks the game marked
+  as cheated count for crafting and building from chests. The mark spreads to a whole stack when one marked item is merged into it, so a
+  base's ordinary thistle could end up refused. **What is crafted from a cheated chest stack is NOT marked cheated.** Turn it off to keep
+  cheated stacks out. **An existing config file keeps its saved value (off):** set `AliceLinkCraftCheated = true` in section
+  `20 - Alice Link` by hand to get the new behaviour on a server that ran 1.13.0 or older.
+
+### Fixed
+- **Crafting and building from chests took nothing a player had made at a station** (bronze nails, bronze, cauldron food): the game marks
+  who made a stack, and those stacks were refused. They are taken now; gear still never is.
+- **The server tells Alice what it takes**: its cheated-stack rule (`AliceLinkCraftCheated`) and its list of containers, so Alice's
+  menus stop promising what the server refuses. Both halves now use one shared rule. Alice 0.15.0 and older ignore the new values.
+- **A refused request says why** (with `VerboseLogging`, on by default): one `[CraftEscrow]` line per request, with each short item, how
+  much was eligible and how much was refused and for what reason (cheated, quality, world level, custom data). Reaching the 48-chest
+  limit per request is logged too, and the chests the request names are read first.
+- **Containers added by other mods were missed for the whole session** when those mods registered them in the same start-up step as
+  Wonderland (Away from Home's Keeper Stone). The container list is now rebuilt once every mod has registered, and the log says what was added.
+- **The vacuum leaves the Keeper Stone's servings alone**: food Away from Home 1.0.19 puts down for the animals stays on the ground.
+- **Chest rows are never grown on the Keeper Stone's store**: its size is Away from Home's own setting.
+- **Wonderland's messages to players are translated for Alice players** (9L): the supply-switch and item-cache toasts and the guards'
+  default warnings still go out in English, and Alice 0.15.1 shows them in the player's language. A message an admin set in the config
+  is shown as written; players without Alice see English, as before.
+- **Item loss: a container stored wider than its current size lost its outer columns.** When a chest's size shrank (a mod
+  update, or Away from Home's `StoreWidth` lowered), the next time Wonderland read it, every stack beyond the new width was
+  dropped and the save made it permanent. Now every stack is kept: an ordinary chest's outer stacks are moved inside it, or to the
+  nearest chest with room, or to the item cache, as the overflow guard already did for rows; the Keeper Stone keeps them where they
+  are (Away from Home keeps its width), and new items only go inside the current width.
+
 ## [1.13.0] - Bees, Bags and Tidy Chests
 
 ### Added

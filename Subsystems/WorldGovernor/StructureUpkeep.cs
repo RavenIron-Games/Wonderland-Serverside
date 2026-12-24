@@ -1,5 +1,7 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics;
 using UnityEngine;
 using Wonderland.Core;
 using Wonderland.Core.Data;
@@ -20,6 +22,13 @@ namespace Wonderland.Subsystems.WorldGovernor
     ///    what actually makes the feature keep up; and
     ///  - a resumable background sweep of the whole sector array, to clear damage that predates the
     ///    feature or happened in a zone nobody has visited since.
+    ///
+    /// Since 1.13.2 a pass is a coroutine that works SweepBudgetMs per frame. Until then it did everything in one
+    /// frame, and in rain that is a lot: vanilla wears every unroofed piece 5% each 60 s (WearNTear.UpdateWear), so
+    /// the 60 s pass found the same pieces again every minute, and each repair is several packets to every player.
+    /// 182 pieces with three players on were one frame of up to 0.6-0.76 s, every minute (live, 2026-12-23).
+    /// The coroutine is stepped from OnUpdate, not by Unity: so TickProfiler still counts it, an error in it is
+    /// reported like any other, and it cannot outlive the world it was started in.
     /// </summary>
     public static class StructureUpkeep
     {
@@ -27,6 +36,12 @@ namespace Wonderland.Subsystems.WorldGovernor
         private static readonly Dictionary<int, float> _baseHealth = new Dictionary<int, float>();
         private static ZdoSpatialQuery.PrefabSetSweeper _sweep;
         private static float _timer;
+        private static IEnumerator? _pass;
+        private static IEnumerator? _boatPass;
+        private static readonly Stopwatch _clock = new Stopwatch();
+        private static long _budgetTicks;
+        /// <summary>Populated sectors the background sweep collects between two looks at the clock.</summary>
+        private const int SectorsPerStep = 16;
 
         // Boats: their own loop and rate (section 18, 0.10.11), and it works at sea. Four hull prefabs, so
         // the world sweep is a few dozen chunks per pass, on the frame budget like every other sweep; the
@@ -42,18 +57,8 @@ namespace Wonderland.Subsystems.WorldGovernor
         private const int BoatSweepChunksPerPass = 128;
         private static readonly List<ZDO> _buffer = new List<ZDO>();
         private static readonly List<ZDO> _scratch = new List<ZDO>();
+        private static readonly List<ZDO> _boatScratch = new List<ZDO>();
 
-        /// <summary>
-        /// Ceiling on RPC_HealthChanged broadcasts per sweep. The first sweep over a long-running
-        /// world can turn up thousands of damaged pieces at once, and each one would otherwise become
-        /// a routed packet to every connected peer in the same frame. A piece clipped here is still
-        /// repaired in the ZDO - it just keeps its stale worn look until that zone next loads on the
-        /// client, where WearNTear.Awake re-reads health from the ZDO anyway.
-        /// </summary>
-        private const int MaxHealthBroadcastsPerSweep = 256;
-
-        private static int _broadcastBudget;
-        private static int _broadcastsClipped;
         private static int _held;
 
         /// <summary>Is this prefab hash a WearNTear piece upkeep knows (boats included)? Read by RepairHold per incoming ZDO.</summary>
@@ -74,6 +79,8 @@ namespace Wonderland.Subsystems.WorldGovernor
             _shipPrefabHashes.Clear();
             _sweep = null;
             _boatSweep = null;
+            _pass = null;
+            _boatPass = null;
             RepairHold.Reset();
             if (ZNetScene.instance == null)
             {
@@ -115,64 +122,169 @@ namespace Wonderland.Subsystems.WorldGovernor
             UpdateBoats(dt);
             if (WonderlandConfig.StructureUpkeepEnabled?.Value != true)
             {
+                _pass = null;
                 return;
             }
 
             _timer += dt;
-            if (_timer < (WonderlandConfig.StructureUpkeepInterval?.Value ?? 60f))
+            if (_pass == null && _timer >= (WonderlandConfig.StructureUpkeepInterval?.Value ?? 60f))
+            {
+                _timer = 0f; // from start to start: a pass longer than the interval is followed by the next at once
+                _pass = RepairPass();
+            }
+            RunSlice(ref _pass);
+        }
+
+        /// <summary>One frame's share of a pass. The pass is only kept if it got through its slice: an exception ends
+        /// it (SubsystemRegistry logs it) and the next interval starts a fresh one.</summary>
+        private static void RunSlice(ref IEnumerator? pass)
+        {
+            IEnumerator? running = pass;
+            pass = null;
+            if (running == null || ZDOMan.instance == null)
             {
                 return;
             }
-            _timer = 0f;
+            _budgetTicks = (long)(Mathf.Max(0.05f, WonderlandConfig.SweepBudgetMs?.Value ?? 2f) * Stopwatch.Frequency / 1000f);
+            _clock.Restart();
+            if (running.MoveNext())
+            {
+                pass = running;
+            }
+        }
 
-            _broadcastBudget = MaxHealthBroadcastsPerSweep;
-            _broadcastsClipped = 0;
+        private static bool FrameSpent => _clock.ElapsedTicks >= _budgetTicks;
+
+        /// <summary>
+        /// One upkeep pass: the ground around every player, then the background sweep's share. The clock is looked at
+        /// after every piece, so a frame overruns its budget by one repair at most.
+        ///
+        /// The lists hold ZDOs across frames, and ZDOPool may hand a destroyed one out again as another object. That is
+        /// safe here because Repair takes nothing from the list but the reference: whether it is a piece, who built it,
+        /// its health and its hold are all read at the moment of the repair.
+        /// </summary>
+        private static IEnumerator RepairPass()
+        {
             _held = 0;
+            int nearPlayers = 0;
+            int background = 0;
+            int frames = 1;
             float multiplier = WorldLevelMultiplier();
             bool playerBuiltOnly = WonderlandConfig.StructureUpkeepPlayerBuiltOnly?.Value != false;
 
-            int nearPlayers = RepairAroundPlayers(multiplier, playerBuiltOnly);
-            int background = RepairFromBackgroundSweep(multiplier, playerBuiltOnly);
+            // The pass that does the real work. Decay is only ever applied by the client that owns the piece, and only
+            // inside ZNetScene's active area - a 1.5-zone Chebyshev box measured from the player's ZONE origin, so at
+            // most 96m + a 32m half-zone offset from the player themselves. Every piece that can have lost health since
+            // the last pass is therefore within one short radius query of somebody, which is a few sectors rather than
+            // a quarter-million. Each player's query gets a frame of its own.
+            float radius = WonderlandConfig.StructureUpkeepPlayerRadius?.Value ?? 128f;
+            foreach (Vector3 position in PlayerPositions())
+            {
+                ZdoSpatialQuery.FindNear(position, radius, _scratch);
+                for (int i = 0; i < _scratch.Count; i++)
+                {
+                    if (Repair(_scratch[i], multiplier, playerBuiltOnly))
+                    {
+                        nearPlayers++;
+                    }
+                    if (FrameSpent)
+                    {
+                        frames++;
+                        yield return null;
+                    }
+                }
+                frames++;
+                yield return null;
+            }
+            _scratch.Clear();
+
+            int sectors = Mathf.Max(1, WonderlandConfig.StructureUpkeepSectorsPerSweep?.Value ?? 512);
+            bool wholeMapDone = false;
+            while (sectors > 0 && !wholeMapDone)
+            {
+                _buffer.Clear();
+                wholeMapDone = _sweep!.Advance(Mathf.Min(sectors, SectorsPerStep), _buffer);
+                sectors -= SectorsPerStep;
+                for (int i = 0; i < _buffer.Count; i++)
+                {
+                    if (Repair(_buffer[i], multiplier, playerBuiltOnly))
+                    {
+                        background++;
+                    }
+                    if (FrameSpent)
+                    {
+                        frames++;
+                        yield return null;
+                    }
+                }
+                if (FrameSpent)
+                {
+                    frames++;
+                    yield return null;
+                }
+            }
+            _buffer.Clear();
 
             if (nearPlayers + background > 0 || _held > 0)
             {
-                string clipped = _broadcastsClipped > 0
-                    ? $"; {_broadcastsClipped} kept stale visuals until their zone reloads (broadcast cap)"
-                    : "";
                 string held = _held > 0
                     ? $"; {_held} left alone, damaged within the last {WonderlandConfig.StructureUpkeepQuietSeconds?.Value ?? 0f:0} s (repair hold)"
                     : "";
                 WonderlandDebug.LogInfo(
                     $"[StructureUpkeep] repaired {nearPlayers + background} piece(s): " +
-                    $"{nearPlayers} near players, {background} from the background sweep{clipped}{held}.");
+                    $"{nearPlayers} near players, {background} from the background sweep{held}; spread over {frames} frames.");
             }
+        }
+
+        private static List<Vector3> PlayerPositions()
+        {
+            var positions = new List<Vector3>();
+            foreach (ConnectedCharacter character in ConnectedCharacters.All())
+            {
+                positions.Add(character.Position);
+            }
+            return positions;
         }
 
         private static void UpdateBoats(float dt)
         {
             if (_boatSweep == null || WonderlandConfig.BoatUpkeepEnabled?.Value != true)
             {
+                _boatPass = null;
                 return;
             }
             _boatTimer += dt;
-            if (_boatTimer >= (WonderlandConfig.BoatUpkeepInterval?.Value ?? 60f))
+            if (_boatPass == null && _boatTimer >= (WonderlandConfig.BoatUpkeepInterval?.Value ?? 60f))
             {
                 _boatTimer = 0f;
-                float radius = WonderlandConfig.StructureUpkeepPlayerRadius?.Value ?? 128f;
-                foreach (ConnectedCharacter character in ConnectedCharacters.All())
-                {
-                    ZdoSpatialQuery.FindNear(character.Position, radius, _scratch);
-                    for (int i = 0; i < _scratch.Count; i++)
-                    {
-                        if (_shipPrefabHashes.Contains(_scratch[i].GetPrefab()))
-                        {
-                            RepairBoat(_scratch[i], "near player");
-                        }
-                    }
-                }
+                _boatPass = BoatPass();
                 _boatSweep.Grant(BoatSweepChunksPerPass);
             }
+            RunSlice(ref _boatPass);
             _boatSweep.Run(WonderlandConfig.SweepBudgetMs?.Value ?? 2f, RepairBoatDelegate);
+        }
+
+        /// <summary>The boats near players, on the same terms as RepairPass.</summary>
+        private static IEnumerator BoatPass()
+        {
+            float radius = WonderlandConfig.StructureUpkeepPlayerRadius?.Value ?? 128f;
+            foreach (Vector3 position in PlayerPositions())
+            {
+                ZdoSpatialQuery.FindNear(position, radius, _boatScratch);
+                for (int i = 0; i < _boatScratch.Count; i++)
+                {
+                    if (_boatScratch[i].IsValid() && _shipPrefabHashes.Contains(_boatScratch[i].GetPrefab()))
+                    {
+                        RepairBoat(_boatScratch[i], "near player");
+                    }
+                    if (FrameSpent)
+                    {
+                        yield return null;
+                    }
+                }
+                yield return null;
+            }
+            _boatScratch.Clear();
         }
 
         private static void RepairBoatFromSweep(ZDO zdo)
@@ -217,46 +329,6 @@ namespace Wonderland.Subsystems.WorldGovernor
             ZRoutedRpc.instance?.InvokeRoutedRPC(ZRoutedRpc.Everybody, zdo.m_uid, "RPC_HealthChanged", max);
             WonderlandDebug.LogInfo($"[BoatUpkeep] '{name}' at {zdo.GetPosition():F0}: {current:0} -> {max:0} written by the server ({via}).");
             return true;
-        }
-
-        /// <summary>
-        /// The pass that does the real work. Decay is only ever applied by the client that owns the
-        /// piece, and only inside ZNetScene's active area - a 1.5-zone Chebyshev box measured from the
-        /// player's ZONE origin, so at most 96m + a 32m half-zone offset from the player themselves.
-        /// Every piece that can have lost health since the last tick is therefore within one short
-        /// radius query of somebody, which is a few sectors rather than a quarter-million.
-        /// </summary>
-        private static int RepairAroundPlayers(float multiplier, bool playerBuiltOnly)
-        {
-            float radius = WonderlandConfig.StructureUpkeepPlayerRadius?.Value ?? 128f;
-            int repaired = 0;
-            foreach (ConnectedCharacter character in ConnectedCharacters.All())
-            {
-                ZdoSpatialQuery.FindNear(character.Position, radius, _scratch);
-                repaired += RepairAll(_scratch, multiplier, playerBuiltOnly);
-            }
-            return repaired;
-        }
-
-        private static int RepairFromBackgroundSweep(float multiplier, bool playerBuiltOnly)
-        {
-            _buffer.Clear();
-            int budget = Mathf.Max(1, WonderlandConfig.StructureUpkeepSectorsPerSweep?.Value ?? 512);
-            _sweep.Advance(budget, _buffer);
-            return RepairAll(_buffer, multiplier, playerBuiltOnly);
-        }
-
-        private static int RepairAll(List<ZDO> zdos, float multiplier, bool playerBuiltOnly)
-        {
-            int repaired = 0;
-            for (int i = 0; i < zdos.Count; i++)
-            {
-                if (Repair(zdos[i], multiplier, playerBuiltOnly))
-                {
-                    repaired++;
-                }
-            }
-            return repaired;
         }
 
         /// <summary>
@@ -332,24 +404,18 @@ namespace Wonderland.Subsystems.WorldGovernor
             //   m_nview.GetZDO().Set(ZDOVars.s_health, m_health);
             //   m_nview.InvokeRPC(ZNetView.Everybody, "RPC_HealthChanged", m_health);
             // which authoritatively sets full health on the client's ZDO, making the auto heal permanent and holding.
-            if (_broadcastBudget > 0)
+            // Every repaired piece gets its messages. Up to 1.13.1 a pass stopped sending after 256 pieces, because they
+            // all left in one frame; the frame budget paces them now.
+            long owner = zdo.GetOwner();
+            if (owner != 0L && owner != ZNet.GetUID())
             {
-                _broadcastBudget--;
-                long owner = zdo.GetOwner();
-                if (owner != 0L && owner != ZNet.GetUID())
-                {
-                    ZRoutedRpc.instance?.InvokeRoutedRPC(owner, zdo.m_uid, "RPC_Repair");
-                }
-                else
-                {
-                    ZRoutedRpc.instance?.InvokeRoutedRPC(ZRoutedRpc.Everybody, zdo.m_uid, "RPC_Repair");
-                }
-                ZRoutedRpc.instance?.InvokeRoutedRPC(ZRoutedRpc.Everybody, zdo.m_uid, "RPC_HealthChanged", max);
+                ZRoutedRpc.instance?.InvokeRoutedRPC(owner, zdo.m_uid, "RPC_Repair");
             }
             else
             {
-                _broadcastsClipped++;
+                ZRoutedRpc.instance?.InvokeRoutedRPC(ZRoutedRpc.Everybody, zdo.m_uid, "RPC_Repair");
             }
+            ZRoutedRpc.instance?.InvokeRoutedRPC(ZRoutedRpc.Everybody, zdo.m_uid, "RPC_HealthChanged", max);
             return true;
         }
     }

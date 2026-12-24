@@ -1,0 +1,4 @@
+# One line ending for every checkout on every machine: the PDB records each source file's checksum, so another ending is another DLL hash.
+* text=auto eol=crlf
+*.sh text eol=lf
+*.png binary
