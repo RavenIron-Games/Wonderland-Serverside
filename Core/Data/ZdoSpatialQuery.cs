@@ -16,6 +16,10 @@ namespace Wonderland.Core.Data
     /// </summary>
     public static class ZdoSpatialQuery
     {
+        // Kept between calls (1.13.3): every object of the sectors around, thousands beside a large base. Until 1.13.2 each call grew a new list of
+        // them and threw it away. Main thread only, like ZDOMan itself; it never leaves FindNear, so nobody else can hold it.
+        private static readonly List<ZDO> Raw = new List<ZDO>();
+
         /// <summary>
         /// Every ZDO within roughly radiusMeters of worldPos. FindSectorObjects only narrows to whole
         /// 64m sectors (area is rounded up and area 0 still scans the containing sector), so this
@@ -32,7 +36,8 @@ namespace Wonderland.Core.Data
             }
 
             int area = Mathf.Max(1, Mathf.CeilToInt(radiusMeters / ZoneSystem.c_ZoneSize));
-            var raw = new List<ZDO>();
+            List<ZDO> raw = Raw;
+            raw.Clear();
 
             // Split into separate methods, not an if/else inline, deliberately: FindNear_Native's body is
             // statically typed against Vector2s and SimulationDistance (this mod's compile-time reference
@@ -66,6 +71,7 @@ namespace Wonderland.Core.Data
                     result.Add(zdo);
                 }
             }
+            raw.Clear();
             return result;
         }
 

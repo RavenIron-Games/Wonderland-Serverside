@@ -8,6 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.4.1" PrivateAssets="all" />
+    <Reference Include="0Harmony"><HintPath>$(L)\0Harmony.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="BepInEx"><HintPath>$(L)\BepInEx.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="assembly_valheim"><HintPath>$(L)\1.0\server\assembly_valheim.dll</HintPath><Publicize>true</Publicize><Private>false</Private></Reference>
     <Reference Include="assembly_utils"><HintPath>$(L)\1.0\server\assembly_utils.dll</HintPath><Publicize>true</Publicize><Private>false</Private></Reference>

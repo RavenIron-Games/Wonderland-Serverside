@@ -118,6 +118,25 @@ namespace Wonderland.Subsystems.StatusEffects
             }
         }
 
+        /// <summary>How long one answer to "is this player steering a ship" stands. The look-up reads every object of the sectors around the
+        /// player; until 1.13.2 it ran every frame for every player, 9 % of a server's main-thread work with one player on (Scoop, 24 Dec 2026).
+        /// A quarter of a second is far below the re-ping intervals, so stepping up to the wheel still grants at once to the eye.</summary>
+        private const float SteeringAnswerSeconds = 0.25f;
+
+        private static readonly Dictionary<long, (bool Steering, float Until)> SteeringAnswers = new Dictionary<long, (bool Steering, float Until)>();
+
+        private static bool IsSteeringShip(ConnectedCharacter character, long playerId)
+        {
+            float now = Time.realtimeSinceStartup;
+            if (SteeringAnswers.TryGetValue(playerId, out var answer) && now < answer.Until)
+            {
+                return answer.Steering;
+            }
+            bool steering = ShipAttachment.IsSteeringShip(character);
+            SteeringAnswers[playerId] = (steering, now + SteeringAnswerSeconds);
+            return steering;
+        }
+
         public static void OnUpdate(float dt)
         {
             if (WonderlandConfig.BuffRosterEnabled?.Value != true)
@@ -156,7 +175,7 @@ namespace Wonderland.Subsystems.StatusEffects
                         continue; // Player.SetPlayerID hasn't written the identity into the ZDO yet - next tick.
                     }
 
-                    if (slot.RequireBoat?.Value == true && !ShipAttachment.IsSteeringShip(character))
+                    if (slot.RequireBoat?.Value == true && !IsSteeringShip(character, playerId))
                     {
                         // Not currently eligible - forget any leftover cooldown rather than freezing it.
                         // Freezing it was the bug: leaving the boat mid-cooldown (e.g. 20s into a 120s

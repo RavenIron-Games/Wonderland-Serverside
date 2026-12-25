@@ -21,7 +21,7 @@ namespace Wonderland
     {
         public const string ModGUID = "wubarrk.wonderland";
         public const string ModName = "Wonderland";
-        public const string ModVersion = "1.13.2";
+        public const string ModVersion = "1.13.3";
 
         private const float ConfigPollInterval = 5f;
 

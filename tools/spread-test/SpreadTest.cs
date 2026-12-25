@@ -3,6 +3,7 @@
 // costs what it costs on the live server (Scoop, 2026-12-23: 182 pieces, three players, 334 to 759 ms = 2 to 4 ms a piece).
 // The "before" is that live log (the owner's word); this rig only runs the new build.
 //   R  182 worn pieces near the players    M  one hit again and one destroyed in mid-pass    B  600 at once    H  40 flax and a chest
+//   S  (1.13.3) the Moder buff at a ship's wheel and the nearby search behind it. SPREAD_ONLY=S runs that part alone, for before and after.
 // Prints "SPREAD PASS|FAIL <check>" and "SPREAD DONE n of m". Not shown here: what a real client draws, and the real network.
 using System;
 using System.Collections;
@@ -11,6 +12,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
 using BepInEx;
+using HarmonyLib;
 using UnityEngine;
 
 [BepInPlugin("wubarrk.wonderland.spreadtest", "SpreadTest", "1.0.0")]
@@ -48,6 +50,9 @@ public class SpreadTest : BaseUnityPlugin
         _base = ZoneSystem.GetZonePos(new Vector2s(12, 12)) + Vector3.up * 40f;
         for (int i = 0; i < Uids.Length; i++) AddPlayer(Uids[i], "Tester" + i, _base + new Vector3(i * 3f, 0f, 0f));
         _max = ZNetScene.instance.GetPrefab("woodwall").GetComponent<WearNTear>().m_health;
+
+        yield return Boat();
+        if (Environment.GetEnvironmentVariable("SPREAD_ONLY") == "S") { Logger.LogMessage($"SPREAD DONE {_passed} of {_run}"); yield break; }
 
         // R
         List<ZDO> walls = Walls(182, 0f);
@@ -88,6 +93,74 @@ public class SpreadTest : BaseUnityPlugin
 
         yield return Harvest();
         Logger.LogMessage($"SPREAD DONE {_passed} of {_run}");
+    }
+
+    private static int _lookups;
+    private static void CountLookup() => _lookups++;
+    private static readonly int Moder = "GP_Moder".GetStableHashCode(), AddEffect = "RPC_AddStatusEffect".GetStableHashCode();
+    private static readonly List<(ZDOID Who, float At)> ModerGrants = new List<(ZDOID, float)>();
+
+    /// <summary>Who got the Moder buff in the next seconds, and how long after now the first one came.</summary>
+    private readonly List<ZDOID> _got = new List<ZDOID>(); private float _after;
+    private IEnumerator Listen(float seconds)
+    {
+        ModerGrants.Clear(); float t = Time.realtimeSinceStartup;
+        while (Time.realtimeSinceStartup - t < seconds) yield return null;
+        _got.Clear(); _got.AddRange(ModerGrants.Select(g => g.Who)); _after = ModerGrants.Count > 0 ? ModerGrants[0].At - t : -1f;
+    }
+
+    private IEnumerator Boat()
+    {
+        Assembly mod = AppDomain.CurrentDomain.GetAssemblies().First(a => a.GetName().Name == "Wonderland");
+        MethodInfo steering = mod.GetType("Wonderland.Core.Data.ShipAttachment", true).GetMethod("IsSteeringShip");
+        new Harmony("spreadtest").Patch(steering, prefix: new HarmonyMethod(typeof(SpreadTest), nameof(CountLookup)));
+        var near = (Func<Vector3, float, List<ZDO>, List<ZDO>>)Delegate.CreateDelegate(typeof(Func<Vector3, float, List<ZDO>, List<ZDO>>),
+            mod.GetType("Wonderland.Core.Data.ZdoSpatialQuery", true).GetMethod("FindNear"));
+
+        // The search: the same objects in the same order as the game's own sector call with the distance filter, over a base of 3,000 pieces.
+        var random = new System.Random(23); var pieces = new List<ZDO>();
+        Vector3 Somewhere(double reach) => _base + new Vector3((float)((random.NextDouble() - 0.5) * reach), 0f, (float)((random.NextDouble() - 0.5) * reach));
+        for (int i = 0; i < 3000; i++) { ZDO w = Make("woodwall", Somewhere(260)); w.Set(ZDOVars.s_creator, 1L); pieces.Add(w); }
+        yield return null;
+        int same = 0; long found = 0; var buffer = new List<ZDO>();
+        for (int i = 0; i < 400; i++)
+        {
+            Vector3 at = Somewhere(400); float radius = (float)(2 + random.NextDouble() * 150);
+            var raw = new List<ZDO>(); int area = Mathf.Max(1, Mathf.CeilToInt(radius / ZoneSystem.c_ZoneSize));
+            ZDOMan.instance.FindSectorObjects(ZoneSystem.GetZone(at), new SimulationDistance(area, 0, classic: true), raw);
+            List<ZDO> want = raw.Where(z => z.IsValid() && (z.GetPosition() - at).sqrMagnitude <= radius * radius).ToList(), got = near(at, radius, i % 2 == 0 ? buffer : null);
+            if (got.SequenceEqual(want)) same++; found += want.Count;
+        }
+        Check("S the search finds the same as the game's own, 400 places", same == 400 && found > 10000, $"{same} of 400, {found:N0} objects");
+        List<ZDO> first = near(_base, 60f, null), copy = first.ToList(), second = near(_base + new Vector3(50f, 0f, 0f), 90f, null);
+        Check("S two answers do not share a list", !ReferenceEquals(first, second) && first.Count > 0 && first.SequenceEqual(copy) && !first.SequenceEqual(second));
+        near(_base, 40f, buffer); long m0 = GC.GetTotalMemory(false); int c0 = GC.CollectionCount(0);
+        for (int i = 0; i < 200; i++) near(_base, 40f, buffer);
+        long made = GC.GetTotalMemory(false) - m0; bool clean = GC.CollectionCount(0) == c0;
+        Check("S 200 searches beside the base throw away under 256 KB", clean && made < 262144, $"{made / 1024:N0} KB{(clean ? "" : ", and a collection ran in it")}");
+        foreach (ZDO w in pieces) Destroy(w);
+        yield return new WaitForSeconds(3f);
+
+        // The buff: three players stand by, one of them takes the wheel.
+        ZDOID one = ZNet.instance.m_peers.First(p => p.m_uid == Uids[1]).m_characterID;
+        yield return Listen(2f);
+        Check("S no ship: nobody gets it", _got.Count == 0);
+        ZDO ship = Make("Karve", _base + new Vector3(8f, 0f, 8f));
+        yield return Listen(2f);
+        Check("S a ship nobody steers: nobody gets it", _got.Count == 0);
+        ship.Set(ZDOVars.s_user, Uids[1]); yield return Listen(2f);
+        Check("S at the wheel: that player, once, within 0.35 s", _got.Count == 1 && _got[0] == one && _after <= 0.35f, $"{_got.Count} grant(s), after {_after:0.00} s");
+        yield return Listen(3f);
+        Check("S still at the wheel: not again before its time", _got.Count == 0);
+        ship.Set(ZDOVars.s_user, 0L); yield return Listen(2f);
+        Check("S let go: nothing more", _got.Count == 0);
+        ship.Set(ZDOVars.s_user, Uids[1]); yield return Listen(2f);
+        Check("S back at the wheel: again at once", _got.Count == 1 && _got[0] == one && _after <= 0.35f, $"{_got.Count} grant(s), after {_after:0.00} s");
+        ship.Set(ZDOVars.s_user, Uids[2]); yield return Listen(2f);
+        Check("S another takes over: that one gets it", _got.Count == 1 && _got[0] == ZNet.instance.m_peers.First(p => p.m_uid == Uids[2]).m_characterID && _after <= 0.35f, $"after {_after:0.00} s");
+        _lookups = 0; int frames = Time.frameCount; yield return Listen(5f); frames = Time.frameCount - frames;
+        Check("S three players for 5 s: at most 66 look-ups, not one a frame each", _lookups >= 30 && _lookups <= 66, $"{_lookups} in {frames} frames");
+        Destroy(ship); yield return new WaitForSeconds(2f);
     }
 
     private IEnumerator Harvest()
@@ -202,6 +275,7 @@ public class SpreadTest : BaseUnityPlugin
             if (method == 0) { if (read.ReadBool()) { var pong = new ZPackage(); pong.Write(0); pong.Write(false); pong.SetPos(0); _pongs.Enqueue(pong); } return; }
             if (method != Routed) return;
             var data = new ZRoutedRpc.RoutedRPCData(); data.Deserialize(read.ReadPackage());
+            if (data.m_methodHash == AddEffect && new ZPackage(data.m_parameters.GetArray()).ReadInt() == Moder) ModerGrants.Add((data.m_targetZDO, Time.realtimeSinceStartup));
             var key = (data.m_targetZDO, data.m_methodHash); Sent.TryGetValue(key, out int n); Sent[key] = n + 1;
             if (data.m_methodHash != RepairRpc && data.m_methodHash != HealthRpc && data.m_methodHash != PickedRpc) return;
             var clock = Stopwatch.StartNew(); while (clock.Elapsed.TotalMilliseconds < SendMs) { }
