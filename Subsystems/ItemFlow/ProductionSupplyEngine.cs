@@ -71,8 +71,8 @@ namespace Wonderland.Subsystems.ItemFlow
     /// first visit that finds it quiet), a fresh stamp with no instance (just left, just arrived and not yet
     /// reported, or dead), and a near owner who is not ticking (loading in after login/teleport - the only
     /// Skip that logs, once per episode at verbose). A skipped station is revisited next scanner cycle. Note
-    /// that a "cycle" is NOT the 3 s interval: each family is walked one prefab name at a time,
-    /// ProductionSupplyBatchSize sector-chunks per interval, so on a lived-in world a smelter is visited
+    /// that a "cycle" is NOT the 3 s interval: each family has its own round over the world,
+    /// ProductionSupplyBatchSize sector-chunks per interval (BudgetedSweep), so on a lived-in world a smelter is visited
     /// roughly every 20-45 s and a fireplace every 2-4 min; that is also the first-feed delay after boot.
     ///
     /// What can still be lost, all one unit per station per coincidence: a visit inside the character-

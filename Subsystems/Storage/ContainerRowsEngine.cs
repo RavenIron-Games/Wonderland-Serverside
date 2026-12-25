@@ -57,8 +57,8 @@ namespace Wonderland.Subsystems.Storage
         /// Builds (and periodically rebuilds) the scanner from just the eligible - player-buildable,
         /// not excluded - container prefab names, rather than every container-bearing prefab in the
         /// game (dungeon pots, tar pits, cargo crates, every TreasureChest_* variant: 30-50+ types on a
-        /// stock install, none of which can ever grow). PrefabSetScanner round-robins by PREFAB TYPE,
-        /// not by ZDO, so scanning that whole list was spending most of the sweep budget on container
+        /// stock install, none of which can ever grow). A round costs its share of the settings
+        /// per prefab, so scanning that whole list was spending most of the sweep budget on container
         /// types that always fail IsEligible in Visit() anyway - which is what made a specific player
         /// chest's turn arrive so unpredictably (the exact "expands at random" complaint this exists to
         /// fix). Returns false until the build tables can be read, so no sweep runs against an
@@ -106,7 +106,7 @@ namespace Wonderland.Subsystems.Storage
                     }
                 }
             }
-            // Only a changed set gets a new scanner: a fresh PrefabSetScanner starts at prefab 0 / sector 0,
+            // Only a changed set gets a new scanner: a fresh one starts at sector 0,
             // so rebuilding it every minute regardless (as up to 0.8.1) restarted the round-robin each time -
             // the head of the list was swept every minute and the tail could go unvisited - and logged a
             // "may have changed" line 60 times an hour when nothing had.
