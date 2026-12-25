@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.13.3] - Lighter at the wheel
+
+### Fixed
+- **The server looked for ships around every player on every frame.** With "Moder only at the wheel" on (the default), it read every
+  object in the map squares around each player 30 times a second, to see whether they were steering. On a live server that was 9 % of the
+  main thread's work with one player on. It now looks four times a second, so the buff still comes as good as at once when you take the wheel.
+- **Every search for nearby objects threw its working list away.** Vacuum, refuelling, repairs and the ship check all copy the objects around
+  a place before they pick theirs. That list is now kept and used again, so the server makes less garbage and is stopped less often to clear
+  it away. What is found has not changed.
+
 ## [1.13.2] - No more jolt when it rains
 
 ### Fixed

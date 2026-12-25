@@ -1,0 +1,50 @@
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+DLL e1015485b597573adbb3301dc17c42542395b66beddd10e750427e9459cd15c9
+refcheck: Wonderland.dll  (1.13.3.0)
+refs: <mods>/libs-Tools/1.0/server ; <mods>/libs-Tools ; <testbed>/autotest-wonderland-1133/new
+checked 11369 references, 56 Harmony targets (0 dynamic)
+
+RESULT: OK
+refcheck exit 0
+match: Wonderland.dll <-> Wonderland.pdb id af78527a-8639-43f3-a8c1-5c347408e8da (DLL records 'Wonderland/obj/Release/net472/Wonderland.pdb')
+pdb exit 0
+SPREAD PASS S the search finds the same as the game's own, 400 places: 400 of 400, 165,734 objects
+SPREAD PASS S two answers do not share a list
+SPREAD PASS S 200 searches beside the base throw away under 256 KB: 0 KB
+SPREAD PASS S no ship: nobody gets it
+SPREAD PASS S a ship nobody steers: nobody gets it
+SPREAD PASS S at the wheel: that player, once, within 0.35 s: 1 grant(s), after 0.16 s
+SPREAD PASS S still at the wheel: not again before its time
+SPREAD PASS S let go: nothing more
+SPREAD PASS S back at the wheel: again at once: 1 grant(s), after 0.07 s
+SPREAD PASS S another takes over: that one gets it: after 0.20 s
+SPREAD PASS S three players for 5 s: at most 66 look-ups, not one a frame each: 57 in 150 frames
+SPREAD PASS R all 182 repaired: 182 in 182 frames, 6.0 s
+SPREAD PASS R spread: few pieces in any one frame: most in one frame 1
+SPREAD PASS R the mod's longest frame under 25 ms: 4.5 ms; longest server frame 34 ms
+SPREAD PASS R every piece: 1 repair to its owner, 1 health message to each player
+SPREAD PASS R a ruin nobody built stays worn
+SPREAD PASS R a whole piece is not written
+SPREAD PASS M a hit and a destroyed piece came in mid-pass
+SPREAD PASS M the piece hit again is whole after the next pass: 181 of 181 whole after 6.1 s
+SPREAD PASS M the destroyed piece is gone
+SPREAD PASS B all 600 repaired: 600 in 600 frames, 20.0 s
+SPREAD PASS B every one got its messages (1.13.1 stopped at 256): 600 of 600
+SPREAD PASS B the mod's longest frame under 25 ms: 2.8 ms
+SPREAD PASS H all 40 other plants harvested: after 0.8 s, most in one frame 5
+SPREAD PASS H each plant once
+SPREAD PASS H not one flax lost or doubled: 81 in the chest + 0 on the ground, want 81
+SPREAD PASS H the chest filled: 81
+SPREAD PASS H the mod's longest frame under 35 ms: 9.4 ms
+SPREAD DONE 28 of 28
+-- the mod's lines
+[Info   :Wonderland] [Wonderland] [StructureUpkeep] repaired 364 piece(s): 363 near players, 1 from the background sweep; spread over 368 frames.
+[Info   :Wonderland] [Wonderland] [StructureUpkeep] repaired 600 piece(s): 600 near players, 0 from the background sweep; spread over 604 frames.
+[Info   :Wonderland] [Wonderland] [AutoHarvest] Pickable_Flax picked by 'Tester2' - swept 40 more within 4.5 m, 40 stacks into a chest.
+-- errors
+VERDICT: PASS
+exit 0

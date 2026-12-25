@@ -4,7 +4,7 @@
 # 🌐 Wonderland
 
 ![ᚹ WONDERLAND · THE SERVER DOES THE WORK](https://img.shields.io/badge/WONDERLAND-THE_SERVER_DOES_THE_WORK-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMyAxM1YxTDggNEwzIDciIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2UxY2I4OCIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D)
-![VERSION · 1.13.2](https://img.shields.io/badge/VERSION-1.13.2-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
+![VERSION · 1.13.3](https://img.shields.io/badge/VERSION-1.13.3-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
 ![SERVER-SIDE ONLY · PLAYERS STAY VANILLA](https://img.shields.io/badge/SERVER--SIDE_ONLY-PLAYERS_STAY_VANILLA-1f4e79?style=for-the-badge&labelColor=1b1b1b)
 
 | 🧲 **Vacuum** | 📐 **×2 rows** | 👑 **Ledger** | 🚪 **Vanilla only** |
@@ -21,15 +21,16 @@ And it governs: a progression ledger tied to the world's own boss kills, a vanil
 
 ---
 
-![ᛞ NEW IN 1.13.2 · NO JOLT IN THE RAIN](https://img.shields.io/badge/NEW_IN_1.13.2-NO_JOLT_IN_THE_RAIN-8b1e1e?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMSAyVjEyTDkgMlYxMkwxIDIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2JmODM4MyIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D)
+![ᛞ NEW IN 1.13.3 · LIGHTER AT THE WHEEL](https://img.shields.io/badge/NEW_IN_1.13.3-LIGHTER_AT_THE_WHEEL-8b1e1e?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMSAyVjEyTDkgMlYxMkwxIDIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2JmODM4MyIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D)
 
-**Rain on a big base no longer stalls the server once a minute, and harvesting a dense field no longer hitches.** Nothing to set up, and no setting changes.
+**The server does the same work with less effort, so there is more of it left for your players.** Nothing to set up, and no setting changes.
 
 | When | Before | Now |
 |---|---|---|
-| **it rains on a base** | every worn piece was repaired in one go, once a minute: one long server frame that everyone felt | the same pieces are repaired just as often, a little in each frame (`SweepBudgetMs`, 2 ms). In our test 182 pieces took 6 seconds in the background |
-| **somebody picks a dense field** | the whole field and its chests in one frame | plants a few at a time, chests in a frame of their own; every plant still once |
-| **a storm or a raid damages hundreds of pieces** | past the first 256, repaired pieces kept looking worn until the area loaded again | every repaired piece looks repaired |
+| **anyone is online** and `BuffRoster_GP_Moder_RequireBoat` is on (the default) | the server looked for ships around every player on every frame, to see who was steering. On a live server with one player on that was 9 % of the main thread's work | it looks four times a second. Take the wheel and Moder's buff still comes as good as at once |
+| **the vacuum, refuelling and repairs look for things nearby** | every search made a new working list and threw it away | the list is kept and used again, so there is less garbage to clear away. What is found has not changed |
+
+Coming from 1.13.1 or older? You also get 1.13.2: rain on a big base no longer stalls the server once a minute, and harvesting a dense field no longer hitches.
 
 ---
 

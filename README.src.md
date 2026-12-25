@@ -25,15 +25,16 @@ And it governs: a progression ledger tied to the world's own boss kills, a vanil
 
 ---
 
-{{rune ᛞ | NEW IN {{version}} | NO JOLT IN THE RAIN | 8b1e1e}}
+{{rune ᛞ | NEW IN {{version}} | LIGHTER AT THE WHEEL | 8b1e1e}}
 
-**Rain on a big base no longer stalls the server once a minute, and harvesting a dense field no longer hitches.** Nothing to set up, and no setting changes.
+**The server does the same work with less effort, so there is more of it left for your players.** Nothing to set up, and no setting changes.
 
 | When | Before | Now |
 |---|---|---|
-| **it rains on a base** | every worn piece was repaired in one go, once a minute: one long server frame that everyone felt | the same pieces are repaired just as often, a little in each frame ({{key SweepBudgetMs}}, {{gen sweep_ms}} ms). In our test 182 pieces took 6 seconds in the background |
-| **somebody picks a dense field** | the whole field and its chests in one frame | plants a few at a time, chests in a frame of their own; every plant still once |
-| **a storm or a raid damages hundreds of pieces** | past the first 256, repaired pieces kept looking worn until the area loaded again | every repaired piece looks repaired |
+| **anyone is online** and {{key BuffRoster_GP_Moder_RequireBoat}} is on (the default) | the server looked for ships around every player on every frame, to see who was steering. On a live server with one player on that was 9 % of the main thread's work | it looks four times a second. Take the wheel and Moder's buff still comes as good as at once |
+| **the vacuum, refuelling and repairs look for things nearby** | every search made a new working list and threw it away | the list is kept and used again, so there is less garbage to clear away. What is found has not changed |
+
+Coming from 1.13.1 or older? You also get 1.13.2: rain on a big base no longer stalls the server once a minute, and harvesting a dense field no longer hitches.
 
 ---
 
