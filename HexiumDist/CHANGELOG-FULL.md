@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.13.4] - One walk instead of eighty
+
+### Fixed
+- **On a big world the server spent its spare time looking for smelters, fires and chests.** To find them it walked over every object of the
+  world once for each kind there is: twenty kinds of fire were twenty walks, some sixty kinds of chest were sixty. On a large live server
+  that was about half of the main thread's work, all day, with or without players. One walk now finds all kinds at once. Vacuum,
+  refuelling, sorting, chest rows, hives, boats and the item check all use it. What is found has not changed.
+- **Far away stations and chests get their turn as often as your settings say.** On a world that large the search never got through in
+  time, so a smelter nobody stood beside waited longer than it should. Smelters beside a Keeper Stone (Away from Home) are still fed
+  while nobody is on.
+
 ## [1.13.3] - Lighter at the wheel
 
 ### Fixed

@@ -25,16 +25,16 @@ And it governs: a progression ledger tied to the world's own boss kills, a vanil
 
 ---
 
-{{rune ᛞ | NEW IN {{version}} | LIGHTER AT THE WHEEL | 8b1e1e}}
+{{rune ᛞ | NEW IN {{version}} | ONE WALK INSTEAD OF EIGHTY | 8b1e1e}}
 
-**The server does the same work with less effort, so there is more of it left for your players.** Nothing to set up, and no setting changes.
+**On a big world the server no longer spends its spare time looking for smelters, fires and chests.** Nothing to set up, and no setting changes.
 
 | When | Before | Now |
 |---|---|---|
-| **anyone is online** and {{key BuffRoster_GP_Moder_RequireBoat}} is on (the default) | the server looked for ships around every player on every frame, to see who was steering. On a live server with one player on that was 9 % of the main thread's work | it looks four times a second. Take the wheel and Moder's buff still comes as good as at once |
-| **the vacuum, refuelling and repairs look for things nearby** | every search made a new working list and threw it away | the list is kept and used again, so there is less garbage to clear away. What is found has not changed |
+| **your world is big**, with or without players on | to find them, the server walked over every object of the world once for each kind of fire, smelter and chest. On our own large server, with nobody on, that took nearly 5 ms of every frame | one walk finds all kinds at once: about 1 ms. What is found has not changed |
+| **a smelter or chest stands where nobody is** | on a world that large the search never got through in time, so it waited longer than your settings say | it gets its turn as often as you set it. Smelters beside a Keeper Stone are still fed while nobody is on |
 
-Coming from 1.13.1 or older? You also get 1.13.2: rain on a big base no longer stalls the server once a minute, and harvesting a dense field no longer hitches.
+Coming from 1.13.2 or older? You also get 1.13.3: the search for ships around every player, and for things nearby, costs the server far less. Coming from 1.13.1 or older? Rain on a big base no longer stalls the server once a minute, and harvesting a dense field no longer hitches.
 
 ---
 

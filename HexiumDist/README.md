@@ -4,7 +4,7 @@
 # 🌐 Wonderland
 
 ![ᚹ WONDERLAND · THE SERVER DOES THE WORK](https://img.shields.io/badge/WONDERLAND-THE_SERVER_DOES_THE_WORK-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMyAxM1YxTDggNEwzIDciIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2UxY2I4OCIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D)
-![VERSION · 1.13.3](https://img.shields.io/badge/VERSION-1.13.3-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
+![VERSION · 1.13.4](https://img.shields.io/badge/VERSION-1.13.4-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
 ![SERVER-SIDE ONLY · PLAYERS STAY VANILLA](https://img.shields.io/badge/SERVER--SIDE_ONLY-PLAYERS_STAY_VANILLA-1f4e79?style=for-the-badge&labelColor=1b1b1b)
 
 | 🧲 **Vacuum** | 📐 **×2 rows** | 👑 **Ledger** | 🚪 **Vanilla only** |
@@ -21,16 +21,16 @@ And it governs: a progression ledger tied to the world's own boss kills, a vanil
 
 ---
 
-![ᛞ NEW IN 1.13.3 · LIGHTER AT THE WHEEL](https://img.shields.io/badge/NEW_IN_1.13.3-LIGHTER_AT_THE_WHEEL-8b1e1e?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMSAyVjEyTDkgMlYxMkwxIDIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2JmODM4MyIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D)
+![ᛞ NEW IN 1.13.4 · ONE WALK INSTEAD OF EIGHTY](https://img.shields.io/badge/NEW_IN_1.13.4-ONE_WALK_INSTEAD_OF_EIGHTY-8b1e1e?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMSAyVjEyTDkgMlYxMkwxIDIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2JmODM4MyIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D)
 
-**The server does the same work with less effort, so there is more of it left for your players.** Nothing to set up, and no setting changes.
+**On a big world the server no longer spends its spare time looking for smelters, fires and chests.** Nothing to set up, and no setting changes.
 
 | When | Before | Now |
 |---|---|---|
-| **anyone is online** and `BuffRoster_GP_Moder_RequireBoat` is on (the default) | the server looked for ships around every player on every frame, to see who was steering. On a live server with one player on that was 9 % of the main thread's work | it looks four times a second. Take the wheel and Moder's buff still comes as good as at once |
-| **the vacuum, refuelling and repairs look for things nearby** | every search made a new working list and threw it away | the list is kept and used again, so there is less garbage to clear away. What is found has not changed |
+| **your world is big**, with or without players on | to find them, the server walked over every object of the world once for each kind of fire, smelter and chest. On our own large server, with nobody on, that took nearly 5 ms of every frame | one walk finds all kinds at once: about 1 ms. What is found has not changed |
+| **a smelter or chest stands where nobody is** | on a world that large the search never got through in time, so it waited longer than your settings say | it gets its turn as often as you set it. Smelters beside a Keeper Stone are still fed while nobody is on |
 
-Coming from 1.13.1 or older? You also get 1.13.2: rain on a big base no longer stalls the server once a minute, and harvesting a dense field no longer hitches.
+Coming from 1.13.2 or older? You also get 1.13.3: the search for ships around every player, and for things nearby, costs the server far less. Coming from 1.13.1 or older? Rain on a big base no longer stalls the server once a minute, and harvesting a dense field no longer hitches.
 
 ---
 
